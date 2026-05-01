@@ -1,0 +1,13 @@
+id: open-explore
+name: 打开发现页
+description: 从首页切换到发现页
+steps:
+  - id: step_click_explore
+    type: click
+    label: 点击发现标签
+    anchorId: nav_explore
+  - id: step_wait
+    type: waitForState
+    label: 等待发现页
+    stateId: explore
+    timeoutMs: 5000

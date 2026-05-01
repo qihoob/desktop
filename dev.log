@@ -1,0 +1,89 @@
+npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown project config "ELECTRON_MIRROR". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @siyu/desktop@0.1.0 dev
+> taskkill /F /IM electron.exe /T 2>nul & npx kill-port 5173 2>nul & electron-vite dev
+
+³É¹¦: ÒÑÖÕÖ¹ PID 5104 (ÊôÓÚ PID 22248 ×Ó½ø³Ì)µÄ½ø³Ì¡£
+³É¹¦: ÒÑÖÕÖ¹ PID 264 (ÊôÓÚ PID 22540 ×Ó½ø³Ì)µÄ½ø³Ì¡£
+³É¹¦: ÒÑÖÕÖ¹ PID 1520 (ÊôÓÚ PID 3904 ×Ó½ø³Ì)µÄ½ø³Ì¡£
+³É¹¦: ÒÑÖÕÖ¹ PID 10128 (ÊôÓÚ PID 32 ×Ó½ø³Ì)µÄ½ø³Ì¡£
+³É¹¦: ÒÑÖÕÖ¹ PID 21448 (ÊôÓÚ PID 19924 ×Ó½ø³Ì)µÄ½ø³Ì¡£
+³É¹¦: ÒÑÖÕÖ¹ PID 20212 (ÊôÓÚ PID 19924 ×Ó½ø³Ì)µÄ½ø³Ì¡£
+³É¹¦: ÒÑÖÕÖ¹ PID 21236 (ÊôÓÚ PID 19924 ×Ó½ø³Ì)µÄ½ø³Ì¡£
+³É¹¦: ÒÑÖÕÖ¹ PID 22248 (ÊôÓÚ PID 19924 ×Ó½ø³Ì)µÄ½ø³Ì¡£
+³É¹¦: ÒÑÖÕÖ¹ PID 22540 (ÊôÓÚ PID 19924 ×Ó½ø³Ì)µÄ½ø³Ì¡£
+³É¹¦: ÒÑÖÕÖ¹ PID 3904 (ÊôÓÚ PID 19924 ×Ó½ø³Ì)µÄ½ø³Ì¡£
+³É¹¦: ÒÑÖÕÖ¹ PID 32 (ÊôÓÚ PID 19924 ×Ó½ø³Ì)µÄ½ø³Ì¡£
+³É¹¦: ÒÑÖÕÖ¹ PID 19924 (ÊôÓÚ PID 25336 ×Ó½ø³Ì)µÄ½ø³Ì¡£
+Process on port 5173 killed
+[36mvite v6.4.2 [32mbuilding SSR bundle for development...[36m[39m
+transforming...
+[32mâœ“[39m 61 modules transformed.
+rendering chunks...
+[2mout/main/[22m[36mindex.js  [39m[1m[2m202.23 kB[22m[1m[22m
+[32mâœ“ built in 755ms[39m
+[32m
+build the electron main process successfully[39m
+[90m
+-----
+[39m
+[36mvite v6.4.2 [32mbuilding SSR bundle for development...[36m[39m
+transforming...
+[32mâœ“[39m 1 modules transformed.
+rendering chunks...
+[2mout/preload/[22m[36mindex.js  [39m[1m[2m2.49 kB[22m[1m[22m
+[32mâœ“ built in 29ms[39m
+[32m
+build the electron preload files successfully[39m
+[90m
+-----
+[39m
+[32mdev server running for the electron renderer process at:
+[39m
+  [32mâœ[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
+[2m  [32mâœ[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
+[32m
+start electron app...
+[39m
+
+[32m[Nest] 1540  - [39m2026/05/01 15:13:47 [32m    LOG[39m [38;5;3m[NestFactory] [39m[32mStarting Nest application...[39m
+[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mMainModule dependencies initialized[39m[38;5;3m +30ms[39m
+[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mBootstrapModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mResolverModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mSessionLogModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mNavigationModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mToolkitModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mWindowBindModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mBridgeModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mStateModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mMessageMonitorModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mPackRuntimeModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mLocalApiModule dependencies initialized[39m[38;5;3m +0ms[39m
+[lock-hwnd] hex=00000000006c06c6
+[lock-hwnd] bigint=7079622n
+[lockWindow] â–¶ hwnd=0x6c06c6 group=wechat label=å¾®ä¿¡
+[lockWindow] saved originalBounds x=0 y=0 w=0 h=0
+[SizeLock.lock] hwnd=0x6c06c6 original style=0x-693e0000
+[SizeLock.lock] set style=0x-693e0000 verify=0x-693e0000 match=true
+[lockWindow] sizeLock done, originalStyle=0x-693e0000
+[lockWindow] âœ“ session created id=73dbb51e, calling doShow
+[doShow] hwnd=0x6c06c6 iconic=false ShowWindow=false
+[resizeChild] mainCR=0x0 pt=(0,0) â†’ child @ (559,60) -548x-91
+[WindowSync.lock] hwnd=0x6c06c6 main=0x150b60 xOffset=570 yOffset=60 bottomReserve=42
+[SyncWorker] spawned pid=2392, sending owner hwnd=0x6c06c6 main=0x150b60
+[Guard] spawned pid=13264, watching hwnd=0x6c06c6
+[SyncWorker] âœ“ owner ack received
+Error occurred in handler for 'as:recorder-start': Error: Target window client rect is 0Ã—0 after 500ms â€” window is likely minimized or hidden (hwnd=0x6c06c6)
+    at RecorderWorkerService.startRecording (D:\ç§åŸŸå®¢æˆ·ç»è¥\desktop\out\main\index.js:3941:19)
+    at async WebContents.<anonymous> (node:electron/js2c/browser_init:2:82941)
+Error occurred in handler for 'as:recorder-start': Error: Target window client rect is 0Ã—0 after 500ms â€” window is likely minimized or hidden (hwnd=0x6c06c6)
+    at RecorderWorkerService.startRecording (D:\ç§åŸŸå®¢æˆ·ç»è¥\desktop\out\main\index.js:3941:19)
+    at async WebContents.<anonymous> (node:electron/js2c/browser_init:2:82941)
+Error occurred in handler for 'as:recorder-start': Error: Target window client rect is 0Ã—0 after 500ms â€” window is likely minimized or hidden (hwnd=0x6c06c6)
+    at RecorderWorkerService.startRecording (D:\ç§åŸŸå®¢æˆ·ç»è¥\desktop\out\main\index.js:3941:19)
+    at async WebContents.<anonymous> (node:electron/js2c/browser_init:2:82941)
+[screenshot_mss.py] exited with code null
+[Guard] exited: 0
+[SyncWorker] exited: 0
+[recorder_worker.py] exited with code null

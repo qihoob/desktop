@@ -1,0 +1,14 @@
+id: open-external-contacts
+name: 打开客户联系
+description: 切换到客户联系页面
+triggerState: main
+steps:
+  - id: click_external
+    type: click
+    label: 点击客户联系标签
+    anchorId: external_contacts_tab
+  - id: wait_external
+    type: waitForState
+    label: 等待客户联系加载
+    stateId: external_contacts
+    timeoutMs: 3000

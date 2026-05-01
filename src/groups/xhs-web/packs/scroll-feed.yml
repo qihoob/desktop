@@ -1,0 +1,25 @@
+id: scroll-feed
+name: 浏览首页
+description: 在首页向下滚动浏览内容流
+triggerState: feed
+steps:
+  - id: step_scroll_1
+    type: scroll
+    label: 向下滚动
+    anchorId: feed_list
+    direction: down
+    amount: 3
+  - id: step_delay
+    type: delay
+    label: 停留浏览
+    delayMs: 2000
+  - id: step_scroll_2
+    type: scroll
+    label: 继续向下滚动
+    anchorId: feed_list
+    direction: down
+    amount: 3
+  - id: step_delay_2
+    type: delay
+    label: 停留浏览
+    delayMs: 2000

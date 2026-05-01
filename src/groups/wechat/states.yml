@@ -1,0 +1,21 @@
+platform: wechat
+version: 1.0.0
+states:
+  chat:
+    name: chat
+    display: 聊天对话
+    ocrRules:
+      - keywords: ["发送"]
+  contacts:
+    name: contacts
+    display: 通讯录
+    ocrRules:
+      - keywords: ["通讻录"]
+  moments:
+    name: moments
+    display: 朋友圈
+    ocrRules:
+      - keywords: ["朋友圈"]
+  main:
+    name: main
+    display: 主界面

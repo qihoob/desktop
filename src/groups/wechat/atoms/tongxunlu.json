@@ -1,0 +1,23 @@
+{
+  "id": "tongxunlu",
+  "name": "通讯录备份",
+  "subtype": "linear",
+  "scenarios": [
+    {
+      "id": "tongxunlu-lianxiren",
+      "name": "会话--联系人",
+      "expectedEndState": "main",
+      "fingerprint": {
+        "stateId": "main"
+      },
+      "steps": [
+        {
+          "id": "step_1777606842363_0j3xj6",
+          "type": "click",
+          "clearFirst": false,
+          "label": "点击t通讯录"
+        }
+      ]
+    }
+  ]
+}

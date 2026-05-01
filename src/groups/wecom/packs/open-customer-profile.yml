@@ -1,0 +1,14 @@
+id: open-customer-profile
+name: 打开客户详情
+description: 在聊天界面点击客户名称进入客户详情页
+triggerState: chat
+steps:
+  - id: click_name
+    type: click
+    label: 点击客户名称
+    anchorId: customer_name
+  - id: wait_profile
+    type: waitForState
+    label: 等待客户详情加载
+    stateId: customer_profile
+    timeoutMs: 4000

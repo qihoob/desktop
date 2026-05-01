@@ -1,0 +1,159 @@
+platform: wecom
+version: '1.0.0'
+states:
+  main:
+    chats_tab:
+      id: chats_tab
+      type: Point
+      x: 34
+      y: 90
+      ocr_hint: 消息
+    contacts_tab:
+      id: contacts_tab
+      type: Point
+      x: 34
+      y: 160
+      ocr_hint: 通讯录
+    external_contacts_tab:
+      id: external_contacts_tab
+      type: Point
+      x: 34
+      y: 230
+      ocr_hint: 客户联系
+    moments_tab:
+      id: moments_tab
+      type: Point
+      x: 34
+      y: 300
+      ocr_hint: 朋友圈
+    search_box:
+      id: search_box
+      type: Input
+      x: 90
+      y: 20
+      w: 220
+      h: 30
+      ocr_hint: 搜索
+
+  chat:
+    chat_input:
+      id: chat_input
+      type: Input
+      x: 340
+      y: 828
+      w: 740
+      h: 60
+    send_btn:
+      id: send_btn
+      type: Point
+      x: 1100
+      y: 858
+      ocr_hint: 发送
+    attach_btn:
+      id: attach_btn
+      type: Point
+      x: 300
+      y: 858
+      ocr_hint: 附件
+    back_btn:
+      id: back_btn
+      type: Point
+      x: 295
+      y: 40
+      ocr_hint: 返回
+    customer_name:
+      id: customer_name
+      type: Area
+      x: 340
+      y: 10
+      w: 400
+      h: 50
+    tag_btn:
+      id: tag_btn
+      type: Point
+      x: 1350
+      y: 40
+      ocr_hint: 标签
+
+  contacts:
+    add_external_btn:
+      id: add_external_btn
+      type: Point
+      x: 1380
+      y: 40
+      ocr_hint: 添加客户
+    search_contact:
+      id: search_contact
+      type: Input
+      x: 90
+      y: 20
+      w: 220
+      h: 30
+
+  external_contacts:
+    customer_list:
+      id: customer_list
+      type: List
+      x: 300
+      y: 80
+      w: 900
+      h: 700
+      itemHeight: 72
+      scrollDirection: vertical
+    add_customer_btn:
+      id: add_customer_btn
+      type: Point
+      x: 1380
+      y: 40
+      ocr_hint: 添加客户
+    tag_filter:
+      id: tag_filter
+      type: Point
+      x: 180
+      y: 40
+      ocr_hint: 标签筛选
+
+  moments:
+    post_btn:
+      id: post_btn
+      type: Point
+      x: 1380
+      y: 40
+      ocr_hint: 发表
+    moments_list:
+      id: moments_list
+      type: List
+      x: 340
+      y: 60
+      w: 1060
+      h: 780
+      itemHeight: 150
+      scrollDirection: vertical
+
+  customer_profile:
+    send_msg_btn:
+      id: send_msg_btn
+      type: Point
+      x: 400
+      y: 500
+      ocr_hint: 发消息
+    add_tag_btn:
+      id: add_tag_btn
+      type: Point
+      x: 600
+      y: 500
+      ocr_hint: 打标签
+    remark_field:
+      id: remark_field
+      type: Input
+      x: 600
+      y: 350
+      w: 400
+      h: 40
+      ocr_hint: 备注
+    back_btn:
+      id: back_btn
+      type: Point
+      x: 295
+      y: 40
+      ocr_hint: 返回

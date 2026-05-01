@@ -1,0 +1,13 @@
+id: follow-user
+name: 关注用户
+description: 在用户主页点击关注按钮
+triggerState: profile
+steps:
+  - id: step_click_follow
+    type: click
+    label: 点击关注按钮
+    anchorId: follow_btn
+  - id: step_delay
+    type: delay
+    label: 等待关注完成
+    delayMs: 1000

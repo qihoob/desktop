@@ -1,0 +1,13 @@
+id: open-note
+name: 打开第一条笔记
+description: 从首页点击第一张笔记卡片进入详情页
+steps:
+  - id: step_click_note
+    type: click
+    label: 点击笔记卡片
+    anchorId: first_note_card
+  - id: step_wait
+    type: waitForState
+    label: 等待笔记详情页
+    stateId: note
+    timeoutMs: 5000

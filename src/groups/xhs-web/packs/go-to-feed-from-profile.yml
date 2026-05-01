@@ -1,0 +1,13 @@
+id: go-to-feed-from-profile
+name: 从个人主页返回首页
+description: 从个人主页切换回首页
+steps:
+  - id: step_click_feed
+    type: click
+    label: 点击首页标签
+    anchorId: nav_feed
+  - id: step_wait
+    type: waitForState
+    label: 等待首页
+    stateId: feed
+    timeoutMs: 5000

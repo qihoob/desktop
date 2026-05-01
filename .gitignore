@@ -1,0 +1,28 @@
+node_modules/
+out/
+dist/
+.env
+*.local
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+python/.venv/
+python/venv/
+
+# OCR 模型（体积大，单独分发）
+resources/models/
+
+# IDE
+.vscode/
+.idea/
+*.suo
+*.user
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test outputs
+coverage/

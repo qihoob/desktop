@@ -1,0 +1,23 @@
+id: send-message
+name: 发送消息
+description: 在当前企业微信聊天窗口输入并发送消息
+triggerState: chat
+steps:
+  - id: click_input
+    type: click
+    label: 点击输入框
+    anchorId: chat_input
+  - id: type_text
+    type: input
+    label: 输入消息
+    anchorId: chat_input
+    text: '{message}'
+    clearFirst: true
+  - id: click_send
+    type: click
+    label: 点击发送
+    anchorId: send_btn
+  - id: wait_sent
+    type: delay
+    label: 等待发送
+    delayMs: 500

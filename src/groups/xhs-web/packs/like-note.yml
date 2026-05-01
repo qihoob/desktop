@@ -1,0 +1,13 @@
+id: like-note
+name: 点赞笔记
+description: 在笔记详情页点赞当前笔记
+triggerState: note
+steps:
+  - id: step_click_like
+    type: click
+    label: 点击点赞按钮
+    anchorId: like_btn
+  - id: step_delay
+    type: delay
+    label: 等待动效
+    delayMs: 800

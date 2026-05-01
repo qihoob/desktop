@@ -1,0 +1,13 @@
+id: open-inbox
+name: 打开消息页
+description: 从首页切换到消息/通知页
+steps:
+  - id: step_click_inbox
+    type: click
+    label: 点击消息标签
+    anchorId: nav_inbox
+  - id: step_wait
+    type: waitForState
+    label: 等待消息页
+    stateId: inbox
+    timeoutMs: 5000

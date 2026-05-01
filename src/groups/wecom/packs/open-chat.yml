@@ -1,0 +1,24 @@
+id: open-chat
+name: 打开聊天
+description: 在主界面搜索并打开指定联系人的聊天窗口
+triggerState: main
+steps:
+  - id: click_search
+    type: click
+    label: 点击搜索框
+    anchorId: search_box
+  - id: input_name
+    type: input
+    label: 输入联系人名称
+    anchorId: search_box
+    text: '{contact_name}'
+    clearFirst: true
+  - id: wait_results
+    type: delay
+    label: 等待搜索结果
+    delayMs: 800
+  - id: wait_chat
+    type: waitForState
+    label: 等待进入聊天
+    stateId: chat
+    timeoutMs: 5000

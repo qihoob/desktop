@@ -1,0 +1,19 @@
+edges:
+  - from: main
+    to: chat
+    packId: open-chat
+  - from: chat
+    to: main
+    packId: go-back
+  - from: main
+    to: contacts
+    packId: open-contacts
+  - from: contacts
+    to: main
+    packId: go-back-from-contacts
+  - from: main
+    to: moments
+    packId: open-moments
+  - from: moments
+    to: main
+    packId: go-back-from-moments

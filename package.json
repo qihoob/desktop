@@ -1,0 +1,73 @@
+{
+  "name": "@siyu/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "私域客户经营 桌面端",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "taskkill /F /IM electron.exe /T 2>nul & npx kill-port 5173 2>nul & electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "package": "pnpm build && electron-builder",
+    "lint": "eslint src && prettier --check \"src/**/*.{ts,tsx,css}\"",
+    "lint:fix": "eslint src --fix && prettier --write \"src/**/*.{ts,tsx,css}\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit",
+    "py:check": "python python/setup_check.py"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^6.2.2",
+    "@nestjs/common": "^10.4.15",
+    "@nestjs/core": "^10.4.15",
+    "antd": "^6.3.7",
+    "js-yaml": "^4.1.1",
+    "koffi": "^2.9.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "ws": "^8.18.0",
+    "zustand": "^5.0.12"
+  },
+  "devDependencies": {
+    "@electron-toolkit/tsconfig": "^1.0.1",
+    "@eslint/js": "^9.29.0",
+    "@playwright/test": "^1.59.1",
+    "@swc/core": "^1.15.32",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^20.19.0",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "@types/ws": "^8.5.14",
+    "@vitejs/plugin-react": "^4.5.2",
+    "@vitest/coverage-v8": "^4.1.0",
+    "electron": "^30.1.0",
+    "electron-builder": "^25.1.8",
+    "electron-vite": "^3.1.0",
+    "eslint": "^9.29.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.20",
+    "globals": "^16.2.0",
+    "prettier": "^3.5.3",
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8.34.0",
+    "unplugin-swc": "^1.5.9",
+    "vite": "^6.3.5",
+    "vitest": "^4.1.0"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@nestjs/core",
+      "@swc/core",
+      "electron",
+      "esbuild",
+      "koffi"
+    ]
+  }
+}

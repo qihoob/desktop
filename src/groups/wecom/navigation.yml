@@ -1,0 +1,31 @@
+edges:
+  - from: main
+    to: chat
+    packId: open-chat
+  - from: chat
+    to: main
+    packId: go-back
+  - from: main
+    to: contacts
+    packId: open-contacts
+  - from: contacts
+    to: main
+    packId: go-back-from-contacts
+  - from: main
+    to: external_contacts
+    packId: open-external-contacts
+  - from: external_contacts
+    to: main
+    packId: go-back-from-external-contacts
+  - from: main
+    to: moments
+    packId: open-moments
+  - from: moments
+    to: main
+    packId: go-back-from-moments
+  - from: chat
+    to: customer_profile
+    packId: open-customer-profile
+  - from: customer_profile
+    to: chat
+    packId: go-back-from-profile

@@ -1,0 +1,13 @@
+id: close-note
+name: 关闭笔记
+description: 从笔记详情返回首页
+steps:
+  - id: step_click_back
+    type: click
+    label: 点击返回
+    anchorId: back_btn
+  - id: step_wait
+    type: waitForState
+    label: 等待首页
+    stateId: feed
+    timeoutMs: 5000

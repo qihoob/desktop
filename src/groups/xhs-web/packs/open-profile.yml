@@ -1,0 +1,13 @@
+id: open-profile
+name: 打开我的主页
+description: 从首页切换到个人主页
+steps:
+  - id: step_click_profile
+    type: click
+    label: 点击我的标签
+    anchorId: nav_profile
+  - id: step_wait
+    type: waitForState
+    label: 等待我的主页
+    stateId: profile
+    timeoutMs: 5000

@@ -1,0 +1,47 @@
+id: post-content
+name: 发布图文笔记
+description: 在小红书 Web 打开创作页、填写内容并发布（仅文字笔记，图片需提前上传）
+triggerState: feed
+steps:
+  - id: step_open_composer
+    type: click
+    label: 点击发布按钮进入创作页
+    anchorId: composer_btn
+  - id: step_wait_composer
+    type: waitForState
+    label: 等待创作页加载
+    stateId: composer
+    timeoutMs: 8000
+  - id: step_click_title
+    type: click
+    label: 点击标题输入框
+    anchorId: title_input
+  - id: step_input_title
+    type: input
+    label: 输入笔记标题
+    anchorId: title_input
+    text: '{title}'
+    clearFirst: true
+  - id: step_click_content
+    type: click
+    label: 点击正文输入框
+    anchorId: content_input
+  - id: step_input_content
+    type: input
+    label: 输入笔记正文
+    anchorId: content_input
+    text: '{content}'
+    clearFirst: true
+  - id: step_delay_before_publish
+    type: delay
+    label: 稍等避免操作过快
+    delayMs: 1500
+  - id: step_click_publish
+    type: click
+    label: 点击发布按钮
+    anchorId: publish_btn
+  - id: step_wait_feed
+    type: waitForState
+    label: 等待返回首页确认发布成功
+    stateId: feed
+    timeoutMs: 10000

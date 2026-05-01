@@ -1,0 +1,27 @@
+import { Injectable } from '@nestjs/common';
+import { PaddleResidentService } from './paddle-resident.service';
+import { RapidResidentService } from './rapid-resident.service';
+import { vote } from './voting';
+import type { OcrRequest, OcrResult } from './types';
+
+@Injectable()
+export class DoubleOcrService {
+  constructor(
+    private readonly paddle: PaddleResidentService,
+    private readonly rapid: RapidResidentService,
+  ) {}
+
+  async recognize(req: OcrRequest): Promise<OcrResult> {
+    const [paddleResult, rapidResult] = await Promise.allSettled([
+      this.paddle.recognize(req),
+      this.rapid.recognize(req),
+    ]);
+
+    if (paddleResult.status === 'fulfilled' && rapidResult.status === 'fulfilled') {
+      return vote(paddleResult.value, rapidResult.value);
+    }
+    if (paddleResult.status === 'fulfilled') return paddleResult.value;
+    if (rapidResult.status === 'fulfilled') return rapidResult.value;
+    throw new Error('Both OCR engines failed');
+  }
+}

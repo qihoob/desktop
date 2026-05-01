@@ -1,0 +1,15 @@
+import { Module } from '@nestjs/common';
+import { AnchorStudioService } from './anchor-studio.service';
+import { RecorderWorkerService } from './recorder-worker.service';
+import { ToolkitModule } from '../../toolkit/toolkit.module';
+import { WindowBindModule } from '../window-bind/window-bind.module';
+import { StateModule } from '../state/state.module';
+import { ResolverModule } from '../resolver/resolver.module';
+import { PackRuntimeModule } from '../pack-runtime/pack-runtime.module';
+
+@Module({
+  imports: [ToolkitModule, WindowBindModule, StateModule, ResolverModule, PackRuntimeModule],
+  providers: [AnchorStudioService, RecorderWorkerService],
+  exports: [AnchorStudioService, RecorderWorkerService],
+})
+export class LocalApiModule {}

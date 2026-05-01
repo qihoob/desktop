@@ -1,0 +1,14 @@
+id: open-moments
+name: 打开朋友圈
+description: 切换到企业朋友圈页面
+triggerState: main
+steps:
+  - id: click_moments
+    type: click
+    label: 点击朋友圈标签
+    anchorId: moments_tab
+  - id: wait_moments
+    type: waitForState
+    label: 等待朋友圈加载
+    stateId: moments
+    timeoutMs: 3000

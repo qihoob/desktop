@@ -1,0 +1,6 @@
+id: xhs-web
+displayName: 小红书
+type: embedded_web
+url: https://www.xiaohongshu.com
+viewportWidth: 1440
+viewportHeight: 900

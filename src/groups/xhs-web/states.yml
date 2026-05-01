@@ -1,0 +1,46 @@
+platform: xhs-web
+version: '1.0.0'
+states:
+  feed:
+    name: feed
+    display: 首页
+    ocrRules:
+      - keywords:
+          - 首页
+      - keywords:
+          - 小红书
+    windowTitle: 小红书
+  explore:
+    name: explore
+    display: 发现
+    ocrRules:
+      - keywords:
+          - 发现
+  inbox:
+    name: inbox
+    display: 消息
+    ocrRules:
+      - keywords:
+          - 消息
+          - 通知
+  profile:
+    name: profile
+    display: 我的
+    ocrRules:
+      - keywords:
+          - 我的主页
+  note:
+    name: note
+    display: 笔记详情
+    ocrRules:
+      - keywords:
+          - 评论
+          - 点赞
+  composer:
+    name: composer
+    display: 创作页
+    ocrRules:
+      - keywords:
+          - 添加标题
+      - keywords:
+          - 发布笔记

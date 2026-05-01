@@ -1,0 +1,13 @@
+id: send-file
+name: 发送文件
+description: 在聊天界面通过附件按钮发送文件
+triggerState: chat
+steps:
+  - id: click_attach
+    type: click
+    label: 点击附件按钮
+    anchorId: attach_btn
+  - id: wait_dialog
+    type: delay
+    label: 等待文件选择弹窗
+    delayMs: 1000

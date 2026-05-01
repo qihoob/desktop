@@ -1,0 +1,23 @@
+id: send-comment
+name: 发送评论
+description: 在笔记详情页输入并发送一条评论
+triggerState: note
+steps:
+  - id: step_click_input
+    type: click
+    label: 点击评论输入框
+    anchorId: comment_input
+  - id: step_input_text
+    type: input
+    label: 输入评论内容
+    anchorId: comment_input
+    text: '{comment}'
+    clearFirst: true
+  - id: step_click_send
+    type: click
+    label: 点击发布按钮
+    anchorId: comment_send
+  - id: step_delay
+    type: delay
+    label: 等待发送完成
+    delayMs: 1500

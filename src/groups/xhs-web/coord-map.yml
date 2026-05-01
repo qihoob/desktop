@@ -1,0 +1,144 @@
+platform: xhs-web
+version: '1.0.0'
+states:
+  feed:
+    nav_feed:
+      id: nav_feed
+      type: DomElement
+      selector: 'a[href="/"]'
+      ocr_hint: 首页
+    nav_explore:
+      id: nav_explore
+      type: DomElement
+      selector: 'a[href="/explore"]'
+      ocr_hint: 发现
+    nav_inbox:
+      id: nav_inbox
+      type: DomElement
+      selector: 'a[href="/notification"]'
+      ocr_hint: 消息
+    nav_profile:
+      id: nav_profile
+      type: DomElement
+      selector: 'a[href="/user/profile"]'
+      ocr_hint: 我的
+    composer_btn:
+      id: composer_btn
+      type: DomElement
+      selector: 'a[href="/publish/publish"]'
+      ocr_hint: 发布
+    search_input:
+      id: search_input
+      type: DomElement
+      selector: 'input[placeholder*="搜索"]'
+      ocr_hint: 搜索
+    feed_list:
+      id: feed_list
+      type: DomElement
+      selector: '.feeds-page'
+      ocr_hint: 首页内容流
+    first_note_card:
+      id: first_note_card
+      type: DomElement
+      selector: '.feeds-page .note-item:first-child'
+      ocr_hint: 第一张笔记
+  explore:
+    nav_feed:
+      id: nav_feed
+      type: DomElement
+      selector: 'a[href="/"]'
+      ocr_hint: 首页
+    nav_explore:
+      id: nav_explore
+      type: DomElement
+      selector: 'a[href="/explore"]'
+      ocr_hint: 发现
+    explore_list:
+      id: explore_list
+      type: DomElement
+      selector: '.explore-page'
+      ocr_hint: 发现内容流
+  inbox:
+    nav_feed:
+      id: nav_feed
+      type: DomElement
+      selector: 'a[href="/"]'
+      ocr_hint: 首页
+    inbox_list:
+      id: inbox_list
+      type: DomElement
+      selector: '.notification-list'
+      ocr_hint: 消息列表
+  profile:
+    nav_feed:
+      id: nav_feed
+      type: DomElement
+      selector: 'a[href="/"]'
+      ocr_hint: 首页
+    follow_btn:
+      id: follow_btn
+      type: DomElement
+      selector: '.follow-btn'
+      ocr_hint: 关注
+    notes_list:
+      id: notes_list
+      type: DomElement
+      selector: '.user-notes'
+      ocr_hint: 笔记列表
+  note:
+    back_btn:
+      id: back_btn
+      type: DomElement
+      selector: '.back-btn'
+      ocr_hint: 返回
+    like_btn:
+      id: like_btn
+      type: DomElement
+      selector: '.like-wrapper'
+      ocr_hint: 点赞
+    collect_btn:
+      id: collect_btn
+      type: DomElement
+      selector: '.collect-wrapper'
+      ocr_hint: 收藏
+    comment_input:
+      id: comment_input
+      type: DomElement
+      selector: '.comment-input'
+      ocr_hint: 评论
+    comment_send:
+      id: comment_send
+      type: DomElement
+      selector: '.submit-btn'
+      ocr_hint: 发布评论
+    comments_list:
+      id: comments_list
+      type: DomElement
+      selector: '.comments-container'
+      ocr_hint: 评论列表
+  composer:
+    back_btn:
+      id: back_btn
+      type: DomElement
+      selector: '.back-btn'
+      ocr_hint: 返回
+    title_input:
+      id: title_input
+      type: DomElement
+      selector: '.input-title'
+      ocr_hint: 添加标题
+    content_input:
+      id: content_input
+      type: DomElement
+      selector: '.ql-editor'
+      ocr_hint: 填写正文
+    publish_btn:
+      id: publish_btn
+      type: DomElement
+      selector: '.publish-btn'
+      ocr_hint: 发布
+    upload_img_btn:
+      id: upload_img_btn
+      type: DomElement
+      selector: 'input[type="file"]'
+      ocr_hint: 上传图片

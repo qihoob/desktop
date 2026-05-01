@@ -1,0 +1,14 @@
+id: open-contacts
+name: 打开通讯录
+description: 从主界面切换到通讯录
+triggerState: main
+steps:
+  - id: click_contacts
+    type: click
+    label: 点击通讯录标签
+    anchorId: contacts_tab
+  - id: wait_contacts
+    type: waitForState
+    label: 等待通讯录加载
+    stateId: contacts
+    timeoutMs: 3000

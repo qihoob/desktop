@@ -1,0 +1,45 @@
+platform: wecom
+version: '1.0.0'
+states:
+  main:
+    name: main
+    display: 企业微信主界面
+    ocrRules:
+      - keywords:
+          - 企业微信
+    windowTitle: 企业微信
+
+  chat:
+    name: chat
+    display: 聊天窗口
+    ocrRules:
+      - keywords:
+          - 发送
+
+  contacts:
+    name: contacts
+    display: 通讯录
+    ocrRules:
+      - keywords:
+          - 通讯录
+
+  external_contacts:
+    name: external_contacts
+    display: 客户联系
+    ocrRules:
+      - keywords:
+          - 客户联系
+
+  moments:
+    name: moments
+    display: 朋友圈
+    ocrRules:
+      - keywords:
+          - 朋友圈
+
+  customer_profile:
+    name: customer_profile
+    display: 客户详情
+    ocrRules:
+      - keywords:
+          - 客户详情

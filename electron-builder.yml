@@ -1,0 +1,45 @@
+appId: com.siyu.desktop
+productName: 私域客户经营
+copyright: Copyright © 2026
+
+directories:
+  output: dist
+  buildResources: resources
+
+files:
+  - out/**/*
+  - '!out/**/*.map'
+
+extraResources:
+  - from: python/
+    to: python/
+    filter:
+      - '**/*'
+      - '!__pycache__/**'
+  - from: resources/models/
+    to: resources/models/
+  - from: resources/icons/
+    to: resources/icons/
+  - from: src/groups/
+    to: groups/
+
+win:
+  target:
+    - target: dir
+      arch:
+        - x64
+  icon: resources/icons/icon.ico
+  requestedExecutionLevel: asInvoker
+  signAndEditExecutable: false
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  installerIcon: resources/icons/icon.ico
+  uninstallerIcon: resources/icons/icon.ico
+
+publish:
+  provider: generic
+  url: https://placeholder.example.com/releases/

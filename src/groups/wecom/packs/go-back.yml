@@ -1,0 +1,14 @@
+id: go-back
+name: 返回主界面
+description: 从聊天窗口返回主界面
+triggerState: chat
+steps:
+  - id: click_back
+    type: click
+    label: 点击返回
+    anchorId: back_btn
+  - id: wait_main
+    type: waitForState
+    label: 等待主界面
+    stateId: main
+    timeoutMs: 3000

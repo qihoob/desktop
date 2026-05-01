@@ -1,0 +1,31 @@
+edges:
+  - from: feed
+    to: explore
+    packId: open-explore
+  - from: explore
+    to: feed
+    packId: go-to-feed
+  - from: feed
+    to: inbox
+    packId: open-inbox
+  - from: inbox
+    to: feed
+    packId: go-to-feed-from-inbox
+  - from: feed
+    to: profile
+    packId: open-profile
+  - from: profile
+    to: feed
+    packId: go-to-feed-from-profile
+  - from: feed
+    to: note
+    packId: open-note
+  - from: note
+    to: feed
+    packId: close-note
+  - from: feed
+    to: composer
+    packId: open-composer
+  - from: composer
+    to: feed
+    packId: close-composer

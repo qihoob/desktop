@@ -1,0 +1,64 @@
+platform: wechat
+version: 1.0.0
+# Coordinates are relative to the injected WeChat window's client area.
+# Default values assume a ~1280x792 WeChat window (shell 1660x860 minus control panel and bars).
+# Recalibrate via Anchor Studio if your screen resolution differs.
+states:
+  # ── Global anchors available from any state ─────────────────────────────────
+  '*':
+    chats_tab:
+      id: chats_tab
+      type: Point
+      x: 36
+      y: 74
+      ocr_hint: 聊天
+
+  # ── Main (聊天列表) state anchors ────────────────────────────────────────────
+  main:
+    search_box:
+      id: search_box
+      type: Input
+      x: 76
+      y: 52
+      w: 262
+      h: 32
+      ocr_hint: 搜索
+    search_result_first:
+      id: search_result_first
+      type: Area
+      x: 76
+      y: 115
+      w: 262
+      h: 62
+      ocr_hint: ""
+    contacts_tab:
+      id: contacts_tab
+      type: Point
+      x: 36
+      y: 132
+      ocr_hint: 通讻录
+    moments_tab:
+      id: moments_tab
+      type: Point
+      x: 36
+      y: 192
+      ocr_hint: 朋友圈
+
+  # ── Chat state anchors ───────────────────────────────────────────────────────
+  chat:
+    chat_input:
+      id: chat_input
+      type: Input
+      x: 355
+      y: 710
+      w: 820
+      h: 55
+      ocr_hint: 输入消息
+    send_btn:
+      id: send_btn
+      type: Area
+      x: 1182
+      y: 751
+      w: 90
+      h: 30
+      ocr_hint: 发送

@@ -1,0 +1,13 @@
+id: close-composer
+name: 放弃创作返回首页
+description: 从创作页返回首页（不保存草稿）
+steps:
+  - id: step_click_back
+    type: click
+    label: 点击返回按钮
+    anchorId: back_btn
+  - id: step_wait
+    type: waitForState
+    label: 等待首页
+    stateId: feed
+    timeoutMs: 5000

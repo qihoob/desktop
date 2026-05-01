@@ -1,0 +1,13 @@
+id: open-composer
+name: 打开创作页
+description: 从首页进入图文创作页
+steps:
+  - id: step_click_composer
+    type: click
+    label: 点击发布入口
+    anchorId: composer_btn
+  - id: step_wait
+    type: waitForState
+    label: 等待创作页加载
+    stateId: composer
+    timeoutMs: 8000

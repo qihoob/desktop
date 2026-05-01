@@ -1,0 +1,14 @@
+id: go-back-from-profile
+name: 从客户详情返回
+description: 从客户详情页返回聊天界面
+triggerState: customer_profile
+steps:
+  - id: click_back
+    type: click
+    label: 点击返回
+    anchorId: back_btn
+  - id: wait_chat
+    type: waitForState
+    label: 等待聊天界面
+    stateId: chat
+    timeoutMs: 3000
