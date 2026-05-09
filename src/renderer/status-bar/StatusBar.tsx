@@ -1,6 +1,7 @@
 import React from 'react';
 import type { RendererSession, AiMode } from '../App';
 import { AI_MODE_ICON, AI_MODE_LABEL } from '../shared/platform-constants';
+import { APP_VERSION } from '../shared/version';
 
 interface Props {
   backendOk: boolean;
@@ -34,7 +35,7 @@ export function StatusBar({ backendOk, aiMode, activeSession, sessions }: Props)
         </>
       )}
       <div style={{ flex: 1 }} />
-      <StatusSegment label="v0.2.0" />
+      <StatusSegment label={`v${APP_VERSION}`} />
     </div>
   );
 }

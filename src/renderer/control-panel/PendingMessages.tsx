@@ -56,8 +56,12 @@ function RecommendCard({
   const [countdown, setCountdown] = useState<number | null>(null);
   const [sending, setSending] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const handleSendRef = useRef(handleSend);
 
   const suggestion = rec.suggestions[selectedIdx] ?? '';
+
+  // Keep ref in sync so the countdown timer always calls the latest handleSend.
+  useEffect(() => { handleSendRef.current = handleSend; });
 
   // Full-auto mode: start 3-second countdown on mount
   useEffect(() => {
@@ -67,7 +71,7 @@ function RecommendCard({
       setCountdown((c) => {
         if (c === null || c <= 1) {
           clearInterval(timer);
-          void handleSend();
+          void handleSendRef.current();
           return null;
         }
         return c - 1;
@@ -75,7 +79,6 @@ function RecommendCard({
     }, 1000);
     timerRef.current = timer;
     return () => { clearInterval(timer); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rec.sessionId, aiMode]);
 
   function cancelCountdown(): void {

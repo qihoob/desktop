@@ -39,8 +39,8 @@ export function TabBar({
             key={s.sessionId}
             session={s}
             active={s.sessionId === activeSessionId}
-            onSelect={() => onSelectSession(s.sessionId)}
-            onClose={() => onCloseSession(s.sessionId)}
+            onSelect={() => { onSelectSession(s.sessionId); }}
+            onClose={() => { onCloseSession(s.sessionId); }}
           />
         ))}
         <button className="tab-add-btn" onClick={onAddSession} title="添加会话">
@@ -56,12 +56,12 @@ export function TabBar({
         <ToolTabItem
           label="📒 通讯录"
           active={activeToolTab === 'contacts'}
-          onClick={() => onSelectTool('contacts')}
+          onClick={() => { onSelectTool('contacts'); }}
         />
         <ToolTabItem
           label="📊 数据"
           active={activeToolTab === 'data'}
-          onClick={() => onSelectTool('data')}
+          onClick={() => { onSelectTool('data'); }}
         />
 
         <div className="tab-bar-right-actions">
@@ -101,7 +101,7 @@ function SessionTab({
       onClick={onSelect}
       role="tab"
       tabIndex={0}
-      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect()}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onSelect(); }}
     >
       <span className="session-tab-icon">{icon}</span>
       <span className="session-tab-label">{session.label}</span>
@@ -130,7 +130,7 @@ function ToolTabItem({
       onClick={onClick}
       role="tab"
       tabIndex={0}
-      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onClick()}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onClick(); }}
     >
       {label}
     </div>

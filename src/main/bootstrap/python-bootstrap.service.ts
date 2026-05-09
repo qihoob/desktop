@@ -44,7 +44,7 @@ export class PythonBootstrapService extends EventEmitter implements OnModuleInit
     return this._status;
   }
 
-  async onModuleInit(): Promise<void> {
+  onModuleInit(): void {
     if (existsSync(EMBEDDED_PYTHON_EXE)) {
       this.setStatus({ phase: 'ready', progress: 100 });
     } else if (this.hasFallbackPython()) {
@@ -109,11 +109,11 @@ export class PythonBootstrapService extends EventEmitter implements OnModuleInit
       const get = (targetUrl: string): void => {
         https.get(targetUrl, { headers: { 'User-Agent': 'electron' } }, (res) => {
           if (res.statusCode === 301 || res.statusCode === 302) {
-            get(res.headers.location!);
+            get(res.headers.location ?? targetUrl);
             return;
           }
           if (res.statusCode !== 200) {
-            reject(new Error(`HTTP ${res.statusCode}`));
+            reject(new Error(`HTTP ${String(res.statusCode ?? "unknown")}`));
             return;
           }
           total = parseInt(res.headers['content-length'] ?? '0', 10);
@@ -124,7 +124,7 @@ export class PythonBootstrapService extends EventEmitter implements OnModuleInit
             }
           });
           res.pipe(file);
-          file.on('finish', () => resolve());
+          file.on('finish', () => { resolve(); });
           res.on('error', reject);
         }).on('error', reject);
       };

@@ -40,15 +40,15 @@ describe('WindowSyncService', () => {
     svc.lock(0xaabbn, 0x1122n, 10, 20, 1000, 700, 380, 40, 28, 12, 30, 12, 18);
 
     expect(mockSpawn).toHaveBeenNthCalledWith(1, 'D:/私域客户经营/desktop/python/python.exe', ['-u', 'window_sync_worker.py'], expect.objectContaining({
-      cwd: expect.stringContaining('desktop'),
+      cwd: expect.stringContaining('desktop'), // eslint-disable-line @typescript-eslint/no-unsafe-assignment
       stdio: ['pipe', 'pipe', 'pipe'],
-      env: expect.objectContaining({ PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' }),
+      env: expect.objectContaining({ PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' }), // eslint-disable-line @typescript-eslint/no-unsafe-assignment
       windowsHide: true,
     }));
     expect(mockSpawn).toHaveBeenNthCalledWith(2, 'D:/私域客户经营/desktop/python/python.exe', ['-u', 'window_guard_worker.py'], expect.objectContaining({
-      cwd: expect.stringContaining('desktop'),
+      cwd: expect.stringContaining('desktop'), // eslint-disable-line @typescript-eslint/no-unsafe-assignment
       stdio: ['pipe', 'pipe', 'pipe'],
-      env: expect.objectContaining({ PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' }),
+      env: expect.objectContaining({ PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' }), // eslint-disable-line @typescript-eslint/no-unsafe-assignment
       windowsHide: true,
     }));
   });

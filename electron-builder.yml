@@ -40,6 +40,6 @@ nsis:
   installerIcon: resources/icons/icon.ico
   uninstallerIcon: resources/icons/icon.ico
 
-publish:
-  provider: generic
-  url: https://placeholder.example.com/releases/
+# publish:
+#   provider: generic
+#   url: https://your-update-server.example.com/releases/

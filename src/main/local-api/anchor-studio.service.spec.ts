@@ -35,20 +35,21 @@ const mockCoordMap = { load: vi.fn() };
 const mockStateDetector = { invalidateCache: vi.fn() };
 const mockPackResolver = { invalidateCache: vi.fn(), listAll: vi.fn(), listAtoms: vi.fn() };
 const mockPackRunner = { run: vi.fn(), runAtom: vi.fn(), previewAtomMatches: vi.fn(), stop: vi.fn() };
+const mockHttp = { isConfigured: false, get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() };
 
 type AnchorStudioDeps = ConstructorParameters<typeof AnchorStudioService>;
 type AtomMatch = { scenarioId: string; scenarioName: string; score: number; selected?: boolean };
 type AnchorStudioServiceAccess = {
   activeGroupId: string | null;
-  listGroups(): GroupMeta[];
+  listGroups(): Promise<GroupMeta[]>;
   createGroup(meta: GroupMeta): void;
   takeScreenshot(sessionId: string): Promise<string>;
-  exportGroupDocs(docs: { coordMap: unknown; statesDoc: unknown }): void;
-  loadPacks(): unknown[];
-  savePack(pack: { id: string }): void;
+  exportGroupDocs(docs: { coordMap: unknown; statesDoc: unknown }): Promise<void>;
+  loadPacks(): Promise<unknown[]>;
+  savePack(pack: { id: string }): Promise<void>;
   matchAtom(sessionId: string, atomId: string): Promise<AtomMatch[]>;
   runAtom(sessionId: string, atomId: string, scenarioId?: string, variables?: Record<string, string>): Promise<AtomMatch>;
-  deletePack(id: string): void;
+  deletePack(id: string): Promise<void>;
 };
 
 function makeService(): AnchorStudioService {
@@ -60,6 +61,7 @@ function makeService(): AnchorStudioService {
     mockStateDetector as unknown as AnchorStudioDeps[4],
     mockPackResolver as unknown as AnchorStudioDeps[5],
     mockPackRunner as unknown as AnchorStudioDeps[6],
+    mockHttp as unknown as AnchorStudioDeps[7],
   );
 }
 
@@ -71,27 +73,27 @@ describe('AnchorStudioService', () => {
   beforeEach(() => vi.clearAllMocks());
 
   describe('listGroups', () => {
-    it('returns empty when groups dir does not exist', () => {
+    it('returns empty when groups dir does not exist', async () => {
       mockExistsSync.mockReturnValue(false);
       const svc = accessService(makeService());
-      expect(svc.listGroups()).toEqual([]);
+      await expect(svc.listGroups()).resolves.toEqual([]);
     });
 
-    it('returns groups from group.yml files', () => {
+    it('returns groups from group.yml files', async () => {
       mockExistsSync.mockReturnValue(true);
       mockReaddirSync.mockReturnValue([{ name: 'wechat', isDirectory: (): boolean => true }]);
       mockReadFileSync.mockReturnValue(JSON.stringify({ id: 'wechat', displayName: '微信', type: 'native_app' }));
       const svc = accessService(makeService());
-      const groups = svc.listGroups();
+      const groups = await svc.listGroups();
       expect(groups).toHaveLength(1);
       expect(groups[0].id).toBe('wechat');
     });
 
-    it('skips entries without group.yml', () => {
+    it('skips entries without group.yml', async () => {
       mockExistsSync.mockImplementation((p: string) => !p.endsWith('group.yml'));
       mockReaddirSync.mockReturnValue([{ name: 'incomplete', isDirectory: (): boolean => true }]);
       const svc = accessService(makeService());
-      expect(svc.listGroups()).toEqual([]);
+      await expect(svc.listGroups()).resolves.toEqual([]);
     });
   });
 
@@ -138,45 +140,45 @@ describe('AnchorStudioService', () => {
       // Set activeGroupId via registerIpc so packsDir resolves
     });
 
-    it('exportGroupDocs writes both yaml files and invalidates caches', () => {
+    it('exportGroupDocs writes both yaml files and invalidates caches', async () => {
       mockExistsSync.mockReturnValue(true);
       const svc = accessService(makeService());
       svc.activeGroupId = 'wechat';
-      svc.exportGroupDocs({ coordMap: { platform: 'wechat' }, statesDoc: { platform: 'wechat' } });
+      await svc.exportGroupDocs({ coordMap: { platform: 'wechat' }, statesDoc: { platform: 'wechat' } });
       expect(mockWriteFileSync).toHaveBeenCalledWith(expect.stringContaining('coord-map.yml'), expect.any(String), 'utf8');
       expect(mockWriteFileSync).toHaveBeenCalledWith(expect.stringContaining('states.yml'), expect.any(String), 'utf8');
       expect(mockCoordMap.load).toHaveBeenCalled();
       expect(mockStateDetector.invalidateCache).toHaveBeenCalledWith('wechat');
     });
 
-    it('loadPacks returns empty when no activeGroupId', () => {
+    it('loadPacks returns empty when no activeGroupId', async () => {
       const svc = accessService(makeService());
-      expect(svc.loadPacks()).toEqual([]);
+      await expect(svc.loadPacks()).resolves.toEqual([]);
       expect(mockPackResolver.listAll).not.toHaveBeenCalled();
     });
 
-    it('loadPacks delegates to packResolver for active group', () => {
+    it('loadPacks delegates to packResolver for active group', async () => {
       const pack = { id: 'p1', name: 'Pack 1', steps: [] };
       mockPackResolver.listAll.mockReturnValue([pack]);
       const svc = accessService(makeService());
       svc.activeGroupId = 'wechat';
-      const packs = svc.loadPacks();
+      const packs = await svc.loadPacks();
       expect(packs).toEqual([pack]);
       expect(mockPackResolver.listAll).toHaveBeenCalledWith('wechat');
     });
 
-    it('savePack writes json file to packs-v2', () => {
+    it('savePack writes json file to packs-v2', async () => {
       mockExistsSync.mockReturnValue(true);
       const svc = accessService(makeService());
       svc.activeGroupId = 'wechat';
       const pack = { id: 'p1', name: 'Pack 1', steps: [] };
-      svc.savePack(pack);
+      await svc.savePack(pack);
       expect(mockWriteFileSync).toHaveBeenCalledWith(expect.stringContaining('p1.json'), expect.any(String), 'utf8');
     });
 
-    it('savePack does nothing when no activeGroupId', () => {
+    it('savePack does nothing when no activeGroupId', async () => {
       const svc = accessService(makeService());
-      svc.savePack({ id: 'p1', name: 'P1', steps: [] });
+      await svc.savePack({ id: 'p1', name: 'P1', steps: [] });
       expect(mockWriteFileSync).not.toHaveBeenCalled();
     });
 
@@ -198,23 +200,21 @@ describe('AnchorStudioService', () => {
       expect(mockPackRunner.runAtom).toHaveBeenCalledWith('session-1', 'wechat', 'comment-reply', 'wechat-chat', { foo: 'bar' });
     });
 
-    it('deletePack unlinks both json and yml files', () => {
+    it('deletePack unlinks both json and yml files', async () => {
       mockExistsSync.mockReturnValue(true);
       const svc = accessService(makeService());
       svc.activeGroupId = 'wechat';
-      svc.deletePack('p1');
+      await svc.deletePack('p1');
       expect(mockUnlinkSync).toHaveBeenCalledWith(expect.stringContaining('p1.json'));
       expect(mockUnlinkSync).toHaveBeenCalledWith(expect.stringContaining('p1.yml'));
     });
 
-    it('deletePack swallows ENOENT when file does not exist', () => {
+    it('deletePack swallows ENOENT when file does not exist', async () => {
       const err = Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
       mockUnlinkSync.mockImplementation(() => { throw err; });
       const svc = accessService(makeService());
       svc.activeGroupId = 'wechat';
-      expect(() => {
-        svc.deletePack('p1');
-      }).not.toThrow();
+      await expect(svc.deletePack('p1')).resolves.toBeUndefined();
       expect(mockUnlinkSync).toHaveBeenCalled();
     });
   });

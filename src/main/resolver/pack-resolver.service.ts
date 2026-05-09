@@ -3,9 +3,9 @@ import { join } from 'path';
 import { existsSync, readFileSync, readdirSync } from 'fs';
 import { load as yamlLoad } from 'js-yaml';
 import { GROUPS_DIR } from '../config/paths';
-import type { AtomDef, PackDef, PackStep, StepCondition } from '@shared/anchor-studio-schema';
+import type { AtomDef, PackDef } from '@shared/anchor-studio-schema';
 
-export type { AtomDef, PackDef, PackStep, StepCondition } from '@shared/anchor-studio-schema';
+export type { AtomDef, AtomScenarioDef, PackDef, PackStep, StepCondition } from '@shared/anchor-studio-schema';
 
 @Injectable()
 export class PackResolverService {

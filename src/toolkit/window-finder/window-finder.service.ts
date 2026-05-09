@@ -17,12 +17,12 @@ import {
 @Injectable()
 export class WindowFinderService {
   findAll(): WindowInfo[] {
-    if (!EnumWindows || !EnumWindowsCb) return [];
+    if (!EnumWindows) return [];
 
     const found = new Map<string, WindowInfo>();
 
     const callback = koffi.register((hwnd: unknown) => {
-      const raw = koffi.address(hwnd as object);
+      const raw = koffi.address(hwnd);
       const info = this.getLockCandidateInfo(raw);
       if (info) {
         const groupKey = this.toCanonicalHwnd(raw).toString(16).padStart(16, '0');
@@ -80,7 +80,7 @@ export class WindowFinderService {
   private isPreferredLockTarget(candidate: WindowInfo | null, fallback: WindowInfo | null): boolean {
     if (!this.isUsableLockTarget(candidate)) return false;
     if (!this.isUsableLockTarget(fallback)) return true;
-    return this.getWindowRank(candidate!) > this.getWindowRank(fallback!);
+    return this.getWindowRank(candidate as WindowInfo) > this.getWindowRank(fallback as WindowInfo);
   }
 
   private chooseListedTarget(current: WindowInfo | undefined, next: WindowInfo): WindowInfo {
@@ -89,7 +89,18 @@ export class WindowFinderService {
   }
 
   private isUsableLockTarget(info: WindowInfo | null): boolean {
-    return !!info && info.visible && info.title.length > 0;
+    if (!info || info.title.length === 0) return false;
+    // Exclude transient popups (JumpList, tooltip, UWP CoreWindow shells).
+    // WeChat 4.x's taskbar JumpList ("微信 的跳转列表") is enumerated as a
+    // top-level window with class Windows.UI.Core.CoreWindow at ~384×165 px;
+    // locking it gives a tiny popup as the "session" instead of the app.
+    if (info.className === 'Windows.UI.Core.CoreWindow') return false;
+    if (info.className === 'tooltips_class32') return false;
+    if (/跳转列表|Jump\s*List/i.test(info.title)) return false;
+    // Allow hidden windows: WeChat etc. minimize to tray (IsWindowVisible=false)
+    // but the user still wants to lock them. lockWindow's recoverZeroSizeWindow
+    // will pull the window back to a default size when locked.
+    return true;
   }
 
   private hasNonZeroBounds(hwnd: bigint): boolean {
@@ -120,7 +131,7 @@ export class WindowFinderService {
 
     const pidBuf = [0];
     GetWindowThreadProcessId(hwnd, pidBuf);
-    const pid = pidBuf[0] as number;
+    const pid = pidBuf[0];
 
     return { hwnd, title, className, pid, visible };
   }

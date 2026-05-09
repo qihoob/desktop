@@ -10,7 +10,7 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/main/**', 'src/toolkit/**'],
       exclude: ['src/main/index.ts', 'src/**/*.module.ts', 'src/main/bootstrap/**'],
-      thresholds: { lines: 70, functions: 70, branches: 70 },
+      thresholds: { lines: 80, functions: 80, branches: 75 },
     },
   },
   resolve: {

@@ -19,7 +19,7 @@ export function PythonSetupModal(): React.ReactElement | null {
 
   // Register push-listener first, then fetch snapshot — avoids missing an event
   // that fires between render and the async invoke resolving.
-  useIpcOn<BootstrapStatus>('python:status', setStatus);
+  useIpcOn('python:status', (data) => { setStatus(data as BootstrapStatus); });
 
   useEffect(() => {
     void window.electronAPI.invoke('python:get-status').then((s) => {
@@ -35,7 +35,7 @@ export function PythonSetupModal(): React.ReactElement | null {
     <Modal
       open
       closable={isError}
-      maskClosable={false}
+      mask={{ closable: false }}
       footer={null}
       title={
         <Space>
@@ -44,7 +44,7 @@ export function PythonSetupModal(): React.ReactElement | null {
         </Space>
       }
     >
-      <Space direction="vertical" style={{ width: '100%' }} size="middle">
+      <Space direction="vertical" style={{ width: '100%' }} size="medium">
         <Text>{PHASE_LABELS[status.phase] ?? status.phase}</Text>
 
         {!isError && (
@@ -58,7 +58,7 @@ export function PythonSetupModal(): React.ReactElement | null {
         {isError && (
           <Alert
             type="warning"
-            message="Python 未就绪"
+            title="Python 未就绪"
             description={
               <div>
                 {status.error && <p style={{ margin: '0 0 8px' }}>{status.error}</p>}

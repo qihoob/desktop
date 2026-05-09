@@ -27,7 +27,7 @@ export function PackStepList(): React.ReactElement {
   if (!activePackId || !pack) {
     return (
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: COLOR.textTertiary }}>
-        选择左侧 Pack 开始编辑步骤
+        选择左侧操作目标开始编辑步骤
       </div>
     );
   }

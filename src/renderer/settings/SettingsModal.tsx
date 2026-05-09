@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { APP_VERSION } from '../shared/version';
 import { Modal, Form, Input, Button, Space, message, Divider, Alert, Tabs } from 'antd';
 import { CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import { App as AnchorStudioApp } from '../anchor-studio/App';
@@ -43,11 +44,12 @@ export function SettingsModal({ open, onClose, initialTab = 'connection' }: Prop
       const s = await window.electronAPI.invoke('settings:get') as AppSettings;
       form.setFieldsValue(s);
       if (s.backendHttpUrl) loginForm.setFieldValue('restBaseUrl', s.backendHttpUrl);
+      else loginForm.setFieldValue('restBaseUrl', 'http://localhost:8000');
     })();
   }, [open, form, loginForm]);
 
   async function handleTestConnection(): Promise<void> {
-    const values = await form.getFieldsValue() as AppSettings;
+    const values = form.getFieldsValue();
     if (!values.backendHttpUrl) {
       void message.warning('请先填写后端 HTTP 地址');
       return;
@@ -67,7 +69,7 @@ export function SettingsModal({ open, onClose, initialTab = 'connection' }: Prop
         setTestDetail(`HTTP 正常，WS 地址格式异常: ${values.backendWsUrl}`);
       } else {
         setTestResult('fail');
-        setTestDetail(`HTTP 连接失败 (${restRes.status})，请检查后端是否启动`);
+        setTestDetail(`HTTP 连接失败 (${String(restRes.status)})，请检查后端是否启动`);
       }
     } catch (e) {
       setTestResult('fail');
@@ -104,7 +106,7 @@ export function SettingsModal({ open, onClose, initialTab = 'connection' }: Prop
       }
       if (!loginRes.ok) {
         const body = await loginRes.text().catch(() => '');
-        void message.error(`登录失败 ${loginRes.status}: ${body.slice(0, 120)}`);
+        void message.error(`登录失败 ${String(loginRes.status)}: ${body.slice(0, 120)}`);
         return;
       }
       const { access_token } = await loginRes.json() as { access_token: string };
@@ -114,7 +116,7 @@ export function SettingsModal({ open, onClose, initialTab = 'connection' }: Prop
         handshakeRes = await fetch(`${restBaseUrl}/api/v1/desktop/handshake`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${access_token}` },
-          body: JSON.stringify({ device_fingerprint: hostname(), version: '0.2.0' }),
+          body: JSON.stringify({ device_fingerprint: hostname(), version: APP_VERSION }),
         });
       } catch (e) {
         void message.error(`网络错误(握手): ${String(e)}`);
@@ -122,14 +124,27 @@ export function SettingsModal({ open, onClose, initialTab = 'connection' }: Prop
       }
       if (!handshakeRes.ok) {
         const body = await handshakeRes.text().catch(() => '');
-        void message.error(`握手失败 ${handshakeRes.status}: ${body.slice(0, 120)}`);
+        void message.error(`握手失败 ${String(handshakeRes.status)}: ${body.slice(0, 120)}`);
         return;
       }
       const { desktop_token, wss_url } = await handshakeRes.json() as { desktop_token: string; wss_url: string };
 
       const proto = restBaseUrl.startsWith('https') ? 'wss' : 'ws';
       const wsBase = restBaseUrl.replace(/^https?/, proto);
-      const wsUrl = wss_url.startsWith('ws') ? wss_url : `${wsBase}${wss_url}`;
+      const rawWsUrl = wss_url.startsWith('ws') ? wss_url : `${wsBase}${wss_url}`;
+      // Validate that the WS host matches the REST host to prevent open-redirect via backend response.
+      const wsUrl = rawWsUrl;
+      try {
+        const restHost = new URL(restBaseUrl).host;
+        const wsHost = new URL(rawWsUrl).host;
+        if (wsHost !== restHost) {
+          void message.error(`握手返回的 WSS 地址主机 (${wsHost}) 与后端地址 (${restHost}) 不一致，已拒绝`);
+          return;
+        }
+      } catch {
+        void message.error('WSS 地址格式无效');
+        return;
+      }
       form.setFieldsValue({
         backendWsUrl: wsUrl,
         backendToken: desktop_token,
@@ -154,7 +169,7 @@ export function SettingsModal({ open, onClose, initialTab = 'connection' }: Prop
         <Alert
           type={testResult === 'ok' ? 'success' : testResult === 'fail' ? 'error' : 'warning'}
           icon={testResult === 'ok' ? <CheckCircleOutlined /> : testResult === 'fail' ? <CloseCircleOutlined /> : undefined}
-          message={
+          title={
             testResult === 'ok' ? '连接正常' :
             testResult === 'testing' ? '测试中…' :
             testResult === 'fail' ? '连接失败' : '部分异常'
@@ -216,7 +231,7 @@ export function SettingsModal({ open, onClose, initialTab = 'connection' }: Prop
     >
       <Tabs
         activeKey={activeTab}
-        onChange={(k) => setActiveTab(k as 'connection' | 'studio')}
+        onChange={(k) => { setActiveTab(k as 'connection' | 'studio'); }}
         tabBarStyle={{ marginBottom: isStudio ? 0 : undefined }}
         items={[
           {
@@ -229,7 +244,7 @@ export function SettingsModal({ open, onClose, initialTab = 'connection' }: Prop
             label: '🎯 Anchor Studio',
             children: (
               <div style={{ height: 'calc(90vh - 110px)', overflow: 'hidden' }}>
-                <AnchorStudioApp onClose={() => setActiveTab('connection')} onRecordingStart={onClose} />
+                <AnchorStudioApp onClose={() => { setActiveTab('connection'); }} onRecordingStart={onClose} />
               </div>
             ),
             forceRender: false,

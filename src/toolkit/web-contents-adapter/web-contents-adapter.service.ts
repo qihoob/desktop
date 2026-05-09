@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated, @typescript-eslint/no-unsafe-call */
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { BrowserView, BrowserWindow } from 'electron';
 
@@ -17,12 +18,12 @@ export class WebContentsAdapterService implements OnModuleDestroy {
         nodeIntegration: false,
         contextIsolation: true,
         preload: preloadPath,
-        sandbox: false,
+        sandbox: true,
       },
     });
 
     parentWin.addBrowserView(view);
-    view.webContents.loadURL(url);
+    void view.webContents.loadURL(url);
     this.views.set(sessionId, view);
     return view;
   }

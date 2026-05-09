@@ -48,17 +48,21 @@ export function DataDashboard(): React.ReactElement {
   const [stats, setStats] = useState<WorkbenchStats | null>(null);
   const [customers, setCustomers] = useState<BackendCustomer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     void Promise.all([
-      window.electronAPI.invoke('backend:workbench-stats').catch(() => null),
-      window.electronAPI.invoke('backend:customers-list').catch(() => []),
+      // eslint-disable-next-line no-console
+      window.electronAPI.invoke('backend:workbench-stats').catch((err: unknown) => { console.error('[DataDashboard] stats error:', err); return null; }),
+      // eslint-disable-next-line no-console
+      window.electronAPI.invoke('backend:customers-list').catch((err: unknown) => { console.error('[DataDashboard] customers error:', err); return []; }),
     ]).then(([s, c]) => {
       if (!cancelled) {
         setStats(s as WorkbenchStats | null);
-        setCustomers((c as BackendCustomer[]) ?? []);
+        setCustomers(c as BackendCustomer[]);
         setLoading(false);
+        setLoadError(s === null && (c as BackendCustomer[]).length === 0);
       }
     });
     return () => { cancelled = true; };
@@ -66,13 +70,14 @@ export function DataDashboard(): React.ReactElement {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-        <Spin tip="加载数据中…" />
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: 8 }}>
+        <Spin />
+        <span style={{ color: 'rgba(0,0,0,0.45)', fontSize: 14 }}>加载数据中…</span>
       </div>
     );
   }
 
-  if (!stats && customers.length === 0) {
+  if (loadError) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
         <Empty description="尚未连接后端，请在「系统设置 → 连接配置」中配置后端地址" />
@@ -96,19 +101,19 @@ export function DataDashboard(): React.ReactElement {
           <div className="dd-stat-grid">
             <StatCard
               label="今日营收"
-              value={`¥${(stats.today_revenue ?? 0).toLocaleString()}`}
+              value={`¥${stats.today_revenue.toLocaleString()}`}
               change={stats.today_revenue_change}
             />
-            <StatCard label="待办预约" value={String(stats.today_appointments ?? 0)} />
-            <StatCard label="待跟进商机" value={String(stats.pending_opportunities ?? 0)} />
-            <StatCard label="流失预警" value={String(stats.at_risk_customers ?? 0)} accent="warning" />
+            <StatCard label="待办预约" value={String(stats.today_appointments)} />
+            <StatCard label="待跟进商机" value={String(stats.pending_opportunities)} />
+            <StatCard label="流失预警" value={String(stats.at_risk_customers)} accent="warning" />
             <StatCard
               label="AI 任务"
-              value={`${stats.completed_tasks_today ?? 0}/${stats.total_tasks_today ?? 0}`}
+              value={`${String(stats.completed_tasks_today)}/${String(stats.total_tasks_today)}`}
             />
             <StatCard
               label="本月营收"
-              value={`¥${(stats.month_revenue ?? 0).toLocaleString()}`}
+              value={`¥${stats.month_revenue.toLocaleString()}`}
               change={stats.month_revenue_change}
             />
           </div>
@@ -141,7 +146,7 @@ export function DataDashboard(): React.ReactElement {
             {topCustomers.map((c, i) => (
               <div key={c.id} className="dd-customer-row">
                 <span className="dd-rank">{i + 1}</span>
-                <span className="dd-avatar">{(c.name ?? '?').slice(0, 1)}</span>
+                <span className="dd-avatar">{c.name.slice(0, 1)}</span>
                 <div className="dd-customer-info">
                   <span className="dd-customer-name">{c.name}</span>
                   {c.wechat_name && c.wechat_name !== c.name && (

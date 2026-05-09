@@ -1,6 +1,8 @@
 // Reads the primary display's scale factor lazily so it can be mocked in tests.
-// On Windows, GetWindowRect after SetProcessDPIAware returns physical pixels —
-// any logical-pixel constant from the renderer must be converted before use.
+// Per-Monitor DPI V2 (SetProcessDpiAwareness(2)): GetWindowRect, GetClientRect,
+// and ClientToScreen all return LOGICAL (virtual) pixels — NOT physical pixels.
+// Logical-pixel values from the renderer (CSS pixels) are already in the same
+// coordinate space and do NOT need scaleFactor conversion before subtraction.
 
 export function getDpiScale(): number {
   try {

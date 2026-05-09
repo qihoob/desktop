@@ -34,8 +34,10 @@ export function CustomerRanking({ sessions, onSelectSession }: Props): React.Rea
     void (async () => {
       try {
         const list = await window.electronAPI.invoke('backend:customers-list') as BackendCustomer[];
-        if (!cancelled && list) setCustomers(list);
-      } catch { /* ignore — show empty ranking */ }
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+        if (!cancelled) setCustomers(list);
+        // eslint-disable-next-line no-console
+      } catch (err) { console.error('[CustomerRanking] load failed:', err); }
     })();
     return () => { cancelled = true; };
   }, []);
@@ -103,7 +105,7 @@ function RankList({
       <div className="rank-list-title">{title}</div>
       {entries.map((entry, i) => (
         <RankRow
-          key={i}
+          key={`${entry.name}-${String(i)}`}
           entry={entry}
           sessions={sessions}
           onSelectSession={onSelectSession}

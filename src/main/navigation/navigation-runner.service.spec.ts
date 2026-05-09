@@ -6,7 +6,7 @@ const { mockExistsSync, mockReadFileSync } = vi.hoisted(() => ({
 }));
 
 vi.mock('fs', () => ({ existsSync: mockExistsSync, readFileSync: mockReadFileSync }));
-vi.mock('js-yaml', () => ({ load: vi.fn((s: string) => JSON.parse(s)) }));
+vi.mock('js-yaml', () => ({ load: vi.fn((s: string): unknown => JSON.parse(s) as unknown) }));
 
 import { NavigationRunnerService } from './navigation-runner.service';
 

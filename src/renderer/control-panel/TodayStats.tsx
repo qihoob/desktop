@@ -21,13 +21,14 @@ interface Props {
 export function TodayStats({ sessions }: Props): React.ReactElement {
   const [stats, setStats] = useState<WorkbenchStats | null>(null);
   const activeSessions = sessions.filter((s) => s.state === 'active' || s.state === 'parked').length;
-  const pendingTasks = sessions.reduce((sum, s) => sum + (s.pendingTasks ?? 0), 0);
+  const pendingTasks = sessions.reduce((sum, s) => sum + s.pendingTasks, 0);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
         const data = await window.electronAPI.invoke('backend:workbench-stats') as WorkbenchStats | null;
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
         if (!cancelled && data) setStats(data);
       } catch { /* ignore — stats remain null, show fallback */ }
     })();
@@ -35,7 +36,7 @@ export function TodayStats({ sessions }: Props): React.ReactElement {
   }, []);
 
   const todayMessages = stats?.active_customers ?? null;
-  const aiExecutions = stats ? `${stats.completed_tasks_today}/${stats.total_tasks_today}` : null;
+  const aiExecutions = stats ? `${String(stats.completed_tasks_today)}/${String(stats.total_tasks_today)}` : null;
 
   return (
     <div className="today-stats">

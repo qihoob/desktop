@@ -1,89 +1,68 @@
-npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
-npm warn Unknown project config "ELECTRON_MIRROR". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
 
-> @siyu/desktop@0.1.0 dev
-> taskkill /F /IM electron.exe /T 2>nul & npx kill-port 5173 2>nul & electron-vite dev
-
-³É¹¦: ÒÑÖÕÖ¹ PID 5104 (ÊôÓÚ PID 22248 ×Ó½ø³Ì)µÄ½ø³Ì¡£
-³É¹¦: ÒÑÖÕÖ¹ PID 264 (ÊôÓÚ PID 22540 ×Ó½ø³Ì)µÄ½ø³Ì¡£
-³É¹¦: ÒÑÖÕÖ¹ PID 1520 (ÊôÓÚ PID 3904 ×Ó½ø³Ì)µÄ½ø³Ì¡£
-³É¹¦: ÒÑÖÕÖ¹ PID 10128 (ÊôÓÚ PID 32 ×Ó½ø³Ì)µÄ½ø³Ì¡£
-³É¹¦: ÒÑÖÕÖ¹ PID 21448 (ÊôÓÚ PID 19924 ×Ó½ø³Ì)µÄ½ø³Ì¡£
-³É¹¦: ÒÑÖÕÖ¹ PID 20212 (ÊôÓÚ PID 19924 ×Ó½ø³Ì)µÄ½ø³Ì¡£
-³É¹¦: ÒÑÖÕÖ¹ PID 21236 (ÊôÓÚ PID 19924 ×Ó½ø³Ì)µÄ½ø³Ì¡£
-³É¹¦: ÒÑÖÕÖ¹ PID 22248 (ÊôÓÚ PID 19924 ×Ó½ø³Ì)µÄ½ø³Ì¡£
-³É¹¦: ÒÑÖÕÖ¹ PID 22540 (ÊôÓÚ PID 19924 ×Ó½ø³Ì)µÄ½ø³Ì¡£
-³É¹¦: ÒÑÖÕÖ¹ PID 3904 (ÊôÓÚ PID 19924 ×Ó½ø³Ì)µÄ½ø³Ì¡£
-³É¹¦: ÒÑÖÕÖ¹ PID 32 (ÊôÓÚ PID 19924 ×Ó½ø³Ì)µÄ½ø³Ì¡£
-³É¹¦: ÒÑÖÕÖ¹ PID 19924 (ÊôÓÚ PID 25336 ×Ó½ø³Ì)µÄ½ø³Ì¡£
-Process on port 5173 killed
-[36mvite v6.4.2 [32mbuilding SSR bundle for development...[36m[39m
-transforming...
-[32mâœ“[39m 61 modules transformed.
-rendering chunks...
-[2mout/main/[22m[36mindex.js  [39m[1m[2m202.23 kB[22m[1m[22m
-[32mâœ“ built in 755ms[39m
-[32m
-build the electron main process successfully[39m
-[90m
------
-[39m
-[36mvite v6.4.2 [32mbuilding SSR bundle for development...[36m[39m
-transforming...
-[32mâœ“[39m 1 modules transformed.
-rendering chunks...
-[2mout/preload/[22m[36mindex.js  [39m[1m[2m2.49 kB[22m[1m[22m
-[32mâœ“ built in 29ms[39m
-[32m
-build the electron preload files successfully[39m
-[90m
------
-[39m
-[32mdev server running for the electron renderer process at:
-[39m
-  [32mâœ[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
-[2m  [32mâœ[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
-[32m
-start electron app...
-[39m
-
-[32m[Nest] 1540  - [39m2026/05/01 15:13:47 [32m    LOG[39m [38;5;3m[NestFactory] [39m[32mStarting Nest application...[39m
-[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mMainModule dependencies initialized[39m[38;5;3m +30ms[39m
-[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mBootstrapModule dependencies initialized[39m[38;5;3m +0ms[39m
-[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mResolverModule dependencies initialized[39m[38;5;3m +1ms[39m
-[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mSessionLogModule dependencies initialized[39m[38;5;3m +0ms[39m
-[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mNavigationModule dependencies initialized[39m[38;5;3m +0ms[39m
-[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mToolkitModule dependencies initialized[39m[38;5;3m +0ms[39m
-[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mWindowBindModule dependencies initialized[39m[38;5;3m +1ms[39m
-[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mBridgeModule dependencies initialized[39m[38;5;3m +0ms[39m
-[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mStateModule dependencies initialized[39m[38;5;3m +1ms[39m
-[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mMessageMonitorModule dependencies initialized[39m[38;5;3m +0ms[39m
-[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mPackRuntimeModule dependencies initialized[39m[38;5;3m +0ms[39m
-[32m[Nest] 1540  - [39m2026/05/01 15:13:48 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mLocalApiModule dependencies initialized[39m[38;5;3m +0ms[39m
-[lock-hwnd] hex=00000000006c06c6
-[lock-hwnd] bigint=7079622n
-[lockWindow] â–¶ hwnd=0x6c06c6 group=wechat label=å¾®ä¿¡
-[lockWindow] saved originalBounds x=0 y=0 w=0 h=0
-[SizeLock.lock] hwnd=0x6c06c6 original style=0x-693e0000
-[SizeLock.lock] set style=0x-693e0000 verify=0x-693e0000 match=true
-[lockWindow] sizeLock done, originalStyle=0x-693e0000
-[lockWindow] âœ“ session created id=73dbb51e, calling doShow
-[doShow] hwnd=0x6c06c6 iconic=false ShowWindow=false
-[resizeChild] mainCR=0x0 pt=(0,0) â†’ child @ (559,60) -548x-91
-[WindowSync.lock] hwnd=0x6c06c6 main=0x150b60 xOffset=570 yOffset=60 bottomReserve=42
-[SyncWorker] spawned pid=2392, sending owner hwnd=0x6c06c6 main=0x150b60
-[Guard] spawned pid=13264, watching hwnd=0x6c06c6
+[32m[Nest] 16984  - [39m2026/05/08 14:58:31 [32m    LOG[39m [38;5;3m[NestFactory] [39m[32mStarting Nest application...[39m
+[32m[Nest] 16984  - [39m2026/05/08 14:58:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mMainModule dependencies initialized[39m[38;5;3m +48ms[39m
+[32m[Nest] 16984  - [39m2026/05/08 14:58:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mBootstrapModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 16984  - [39m2026/05/08 14:58:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mResolverModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 16984  - [39m2026/05/08 14:58:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mNavigationModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 16984  - [39m2026/05/08 14:58:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mSessionLogModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 16984  - [39m2026/05/08 14:58:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mToolkitModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 16984  - [39m2026/05/08 14:58:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mWindowBindModule dependencies initialized[39m[38;5;3m +2ms[39m
+[32m[Nest] 16984  - [39m2026/05/08 14:58:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mBridgeModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 16984  - [39m2026/05/08 14:58:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mStateModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 16984  - [39m2026/05/08 14:58:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mMessageMonitorModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 16984  - [39m2026/05/08 14:58:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mCodePacksModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 16984  - [39m2026/05/08 14:58:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mPackRuntimeModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 16984  - [39m2026/05/08 14:58:31 [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mLocalApiModule dependencies initialized[39m[38;5;3m +0ms[39m
+[lock-hwnd] hex=00000000001a04a4
+[lock-hwnd] bigint=1705124n canonical=1705124n
+[lockWindow] â–¶ hwnd=0x1a04a4 group=wechat label=å¾®ä¿¡
+[lockWindow] saved originalBounds x=843 y=90 w=3010 h=1929
+[lockWindow] âœ“ session created id=cbde59d0, calling doShow
+[doShow] hwnd=0x1a04a4 iconic=false visible=true ShowWindow=skip/null
+[resizeChild] client=855,90 2986x1917 insets=12,0,12,12 â†’ child @ (843,90) 3010x1929
+[WindowSync.lock] hwnd=0x1a04a4 main=0x34072c shell=0,0 3841x2070 xOffset=855 yOffset=90 bottomReserve=63
+[SyncWorker] spawned pid=21872, sending owner hwnd=0x1a04a4 main=0x34072c
+[Guard] spawned pid=13144, watching hwnd=0x1a04a4
 [SyncWorker] âœ“ owner ack received
-Error occurred in handler for 'as:recorder-start': Error: Target window client rect is 0Ã—0 after 500ms â€” window is likely minimized or hidden (hwnd=0x6c06c6)
-    at RecorderWorkerService.startRecording (D:\ç§åŸŸå®¢æˆ·ç»è¥\desktop\out\main\index.js:3941:19)
-    at async WebContents.<anonymous> (node:electron/js2c/browser_init:2:82941)
-Error occurred in handler for 'as:recorder-start': Error: Target window client rect is 0Ã—0 after 500ms â€” window is likely minimized or hidden (hwnd=0x6c06c6)
-    at RecorderWorkerService.startRecording (D:\ç§åŸŸå®¢æˆ·ç»è¥\desktop\out\main\index.js:3941:19)
-    at async WebContents.<anonymous> (node:electron/js2c/browser_init:2:82941)
-Error occurred in handler for 'as:recorder-start': Error: Target window client rect is 0Ã—0 after 500ms â€” window is likely minimized or hidden (hwnd=0x6c06c6)
-    at RecorderWorkerService.startRecording (D:\ç§åŸŸå®¢æˆ·ç»è¥\desktop\out\main\index.js:3941:19)
-    at async WebContents.<anonymous> (node:electron/js2c/browser_init:2:82941)
-[screenshot_mss.py] exited with code null
-[Guard] exited: 0
-[SyncWorker] exited: 0
-[recorder_worker.py] exited with code null
+[execClick] anchor=target_1778144737633_seg_1778144772846_piv78_click_001 baseClient=(71,369) [client-rel] tpl=true ocr=false
+[visual_engine.py] JSON parse failed on line: [ncc-diag] argmax=(130,345)=0.036 prefer=(71,200)=0.719 â†’ used_prefer=True ndl_std=30.75
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.719 accept=0.5 chosen=(71,200) prefer=(71, 200) hay=400x400 ndl=86x88
+[execClick] anchor=target_1778144737633_seg_1778144772846_piv78_click_001 method=template result=(71,369) recorded=(71,369) offset=(0,0) tpl=true ocr=false score=0.7186265770177008
+[execClick] final point=(71,369) [client-rel] button=left count=1
+[scoreScenario] "1"[branch_1_5hc] no-fingerprint â†’ score=1
+[selectScenario] atom="__auto_target_1778144737633_seg_1778171274555_dhruw" current.state=main current.title="å¾®ä¿¡" current.textLen=232 
+  candidates: 1[branch_1_5hc](score=1.00) 
+  â†’ selected: 1[branch_1_5hc] (score=1.00)
+[scoreScenario] "1"[branch_1_5hc] no-fingerprint â†’ score=1
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.211 accept=0.85 chosen=(981,789) prefer=None hay=1915x2982 ndl=79x200
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.211 accept=0.75 chosen=(981,789) prefer=None hay=1915x2982 ndl=79x200
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.237 accept=0.75 chosen=(2124,580) prefer=None hay=1915x2982 ndl=59x150
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.157 accept=0.75 chosen=(978,152) prefer=None hay=1915x2982 ndl=98x250
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.383 accept=0.75 chosen=(2101,598) prefer=None hay=1915x2982 ndl=39x100
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.376 accept=0.75 chosen=(2101,555) prefer=None hay=1915x2982 ndl=47x120
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.116 accept=0.75 chosen=(817,294) prefer=None hay=1915x2982 ndl=118x300
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.127 accept=0.75 chosen=(793,1184) prefer=None hay=1915x2982 ndl=138x350
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.195 accept=0.75 chosen=(1052,1135) prefer=None hay=1915x2982 ndl=158x400
+[visual_engine.py] JSON parse failed on line: [ncc-diag] NCC failed â†’ OCR template text='è”ç³»äºº'
+[visual_engine.py] JSON parse failed on line: [ncc-diag] OCR template-fallback hit 'è”ç³»äºº' @ (327,661) conf=1.000
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.112 accept=0.85 chosen=(103,51) prefer=None hay=1915x2982 ndl=83x200
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.112 accept=0.75 chosen=(103,51) prefer=None hay=1915x2982 ndl=83x200
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.218 accept=0.75 chosen=(227,176) prefer=None hay=1915x2982 ndl=62x150
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.180 accept=0.75 chosen=(721,192) prefer=None hay=1915x2982 ndl=103x250
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.129 accept=0.75 chosen=(303,1288) prefer=None hay=1915x2982 ndl=41x100
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.235 accept=0.75 chosen=(830,172) prefer=None hay=1915x2982 ndl=49x120
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.162 accept=0.75 chosen=(699,202) prefer=None hay=1915x2982 ndl=124x300
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.071 accept=0.75 chosen=(780,1163) prefer=None hay=1915x2982 ndl=145x350
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.096 accept=0.75 chosen=(760,1151) prefer=None hay=1915x2982 ndl=166x400
+[visual_engine.py] JSON parse failed on line: [ncc-diag] NCC failed â†’ OCR template text='ä¼ä¸šå¾®ä¿¡è”ç³»'
+[visual_engine.py] JSON parse failed on line: [ncc-diag] OCR template-fallback hit 'ä¼ä¸šå¾®ä¿¡è”ç³»' @ (327,661) conf=1.000
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.216 accept=0.85 chosen=(831,245) prefer=None hay=1915x2982 ndl=65x200
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.216 accept=0.75 chosen=(831,245) prefer=None hay=1915x2982 ndl=65x200
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.244 accept=0.75 chosen=(806,242) prefer=None hay=1915x2982 ndl=48x150
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.229 accept=0.75 chosen=(2801,248) prefer=None hay=1915x2982 ndl=81x250
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.270 accept=0.75 chosen=(781,238) prefer=None hay=1915x2982 ndl=32x100
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.258 accept=0.75 chosen=(77,1767) prefer=None hay=1915x2982 ndl=39x120
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.225 accept=0.75 chosen=(2139,252) prefer=None hay=1915x2982 ndl=97x300
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.223 accept=0.75 chosen=(2164,255) prefer=None hay=1915x2982 ndl=113x350
+[visual_engine.py] JSON parse failed on line: [ncc-diag] direct_score=0.221 accept=0.75 chosen=(2189,260) prefer=None hay=1915x2982 ndl=130x400
+[visual_engine.py] JSON parse failed on line: [ncc-diag] NCC failed â†’ OCR template text='æˆ‘çš„ä¼ä¸š'

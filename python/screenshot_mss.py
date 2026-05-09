@@ -4,7 +4,7 @@ Request:  {"id": N, "hwnd_hex": "...", "x": 0, "y": 0, "w": W, "h": H}
           hwnd_hex + x/y/w/h: capture window region (0 values = full window)
 Response: {"id": N, "png_b64": "...", "error": null}
 """
-import sys, json, base64, ctypes, io, struct
+import sys, json, base64, ctypes, ctypes.wintypes, io, struct
 
 try:
     import mss

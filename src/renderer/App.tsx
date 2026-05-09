@@ -13,6 +13,7 @@ import { SessionLostModal } from './session-lost/SessionLostModal';
 import { IntentConfirmModal } from './intent-confirm/IntentConfirmModal';
 import { useRecorderSync } from './anchor-studio/use-recorder-sync';
 import type { InteractionIntent } from './shared/bridge-types';
+import type { RecorderStatus } from '@shared/anchor-studio-recorder';
 
 // Shell layout structural constants — must match main process size-lock constants
 export const TAB_BAR_HEIGHT    = 40;
@@ -62,8 +63,10 @@ export function App(): React.ReactElement {
   const [lostSessionId, setLostSessionId] = useState<string | null>(null);
   const [backendOk, setBackendOk] = useState(false);
   const [pendingIntent, setPendingIntent] = useState<InteractionIntent | null>(null);
+  const [recorderState, setRecorderState] = useState<'idle' | 'recording'>('idle');
 
-  useIpcOn<RendererSession[]>('sessions:update', (updated) => {
+  useIpcOn('sessions:update', (data) => {
+    const updated = data as RendererSession[];
     setSessions(updated);
     const active = updated.find((s) => s.state === 'active');
     setActiveSessionId((prev) => {
@@ -72,16 +75,36 @@ export function App(): React.ReactElement {
     });
   });
 
-  useIpcOn<{ ok: boolean }>('backend:status', ({ ok }) => { setBackendOk(ok); });
+  useIpcOn('backend:status', (data) => { const { ok } = data as { ok: boolean }; setBackendOk(ok); });
 
-  useIpcOn<string>('session:lost', (sessionId) => {
+  useIpcOn('session:lost', (data) => {
+    const sessionId = data as string;
     setSessions((prev) => prev.map((s) => s.sessionId === sessionId ? { ...s, state: 'lost' } : s));
     setLostSessionId(sessionId);
   });
 
-  useIpcOn<InteractionIntent>('intent:confirm_needed', (intent) => { setPendingIntent(intent); });
+  useIpcOn('intent:confirm_needed', (data) => { setPendingIntent(data as InteractionIntent); });
 
-  useIpcOn<AiRecommendation>('ai:suggestion', (rec) => {
+  // Track recording state so the WeChat-visibility effect re-fires when
+  // recording stops. Without this, after a recording session ends the
+  // settings/studio modal stays covered because needsOverlay didn't change
+  // and the existing useEffect doesn't notice.
+  useIpcOn('as:recorder-status', (data) => {
+    const status = data as RecorderStatus;
+    setRecorderState(status.state);
+    // Auto-close the studio modal the moment the recorder reports it is
+    // recording. Doing it here (driven by the actual recorder state) avoids
+    // the race where the renderer would close the modal first, causing the
+    // needsOverlay useEffect to fire `session:restore-after-overlay` and pop
+    // WeChat above the shell.
+    if (status.state === 'recording') {
+      setSettingsOpen(false);
+      setSettingsInitialTab('connection');
+    }
+  });
+
+  useIpcOn('ai:suggestion', (data) => {
+    const rec = data as AiRecommendation;
     setRecommendations((prev) => {
       const filtered = prev.filter((r) => r.sessionId !== rec.sessionId);
       const next = [...filtered, rec];
@@ -130,18 +153,23 @@ export function App(): React.ReactElement {
 
   // Hide the active locked window whenever any overlay (modal / tool tab) is
   // open so Electron UI appears on top of WeChat.  Restore when everything is
-  // dismissed.  WeChat re-appears via doShow() when a session becomes active.
+  // dismissed.  During recording the segment recorder explicitly drives
+  // visibility (it shows WeChat for the user to act on) — we skip this
+  // useEffect's restore branch in that case.  When recording transitions to
+  // idle, recorderState changes and the useEffect re-fires, hiding WeChat
+  // again so the studio modal becomes visible.
   const needsOverlay = activeToolTab !== null || addModalOpen || settingsOpen
     || pendingIntent !== null || lostSessionId !== null;
 
   useEffect(() => {
     if (sessions.length === 0) return; // no locked window to manage yet
+    if (recorderState === 'recording') return; // recorder owns visibility
     if (needsOverlay) {
       void window.electronAPI.invoke('session:hide-for-overlay');
     } else {
       void window.electronAPI.invoke('session:restore-after-overlay');
     }
-  }, [needsOverlay, sessions.length]);
+  }, [needsOverlay, sessions.length, recorderState]);
 
   const activeSession = sessions.find((s) => s.sessionId === activeSessionId) ?? null;
   const activeRec = recommendations.find((r) => r.sessionId === activeSessionId) ?? null;
@@ -154,10 +182,10 @@ export function App(): React.ReactElement {
         sessions={sessions}
         activeSessionId={activeSessionId}
         activeToolTab={activeToolTab}
-        onSelectSession={handleSelectSession}
-        onCloseSession={handleCloseSession}
+        onSelectSession={(id) => { void handleSelectSession(id); }}
+        onCloseSession={(id) => { void handleCloseSession(id); }}
         onSelectTool={handleSelectTool}
-        onAddSession={() => setAddModalOpen(true)}
+        onAddSession={() => { setAddModalOpen(true); }}
         onMinimize={() => void window.electronAPI.invoke('window:minimize')}
         onClose={() => void window.electronAPI.invoke('window:close')}
         onOpenAnchorStudio={handleOpenAnchorStudio}
@@ -175,17 +203,17 @@ export function App(): React.ReactElement {
             setRecommendations((prev) => prev.filter((r) => r.sessionId !== sessionId));
             void window.electronAPI.invoke('ai:clear-suggestion', sessionId);
           }}
-          onDestroySession={handleCloseSession}
-          onSelectSession={handleSelectSession}
+          onDestroySession={(id) => { void handleCloseSession(id); }}
+          onSelectSession={(id) => { void handleSelectSession(id); }}
         />
 
         <div className="drop-zone-area">
           {activeToolTab === 'contacts' ? (
-            <ContactBookPage sessions={sessions} onNavigateToSession={handleSelectSession} />
+            <ContactBookPage sessions={sessions} onNavigateToSession={(id) => { void handleSelectSession(id); }} />
           ) : activeToolTab === 'data' ? (
             <DataDashboard />
           ) : !hasActiveSession ? (
-            <DropZone onAddSession={() => setAddModalOpen(true)} />
+            <DropZone onAddSession={() => { setAddModalOpen(true); }} />
           ) : null}
         </div>
       </div>
@@ -201,8 +229,8 @@ export function App(): React.ReactElement {
 
       <AddSessionModal
         open={addModalOpen}
-        onClose={() => setAddModalOpen(false)}
-        onLocked={() => setAddModalOpen(false)}
+        onClose={() => { setAddModalOpen(false); }}
+        onLocked={() => { setAddModalOpen(false); }}
       />
 
       <SettingsModal
@@ -213,7 +241,7 @@ export function App(): React.ReactElement {
 
       <SessionLostModal
         session={lostSession}
-        onDismiss={() => setLostSessionId(null)}
+        onDismiss={() => { setLostSessionId(null); }}
         onDestroy={(sessionId) => { void handleCloseSession(sessionId); setLostSessionId(null); }}
         onRelock={() => { setLostSessionId(null); setAddModalOpen(true); }}
       />
@@ -221,7 +249,7 @@ export function App(): React.ReactElement {
       <IntentConfirmModal
         intent={pendingIntent}
         sessions={sessions}
-        onClose={() => setPendingIntent(null)}
+        onClose={() => { setPendingIntent(null); }}
       />
 
     </div>

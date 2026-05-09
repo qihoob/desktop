@@ -68,10 +68,10 @@ function mergeContacts(local: Contact[], backend: BackendCustomer[]): Contact[] 
     merged.push({
       id: bc.id,
       name: bc.wechat_name ?? bc.name,
-      platform: bc.source ?? 'wechat',
-      tags: bc.tags ?? [],
+      platform: bc.source,
+      tags: bc.tags,
       lastMessage: '',
-      gmv: bc.total_spent ?? 0,
+      gmv: bc.total_spent,
       stage: LIFECYCLE_TO_STAGE[bc.lifecycle] ?? bc.lifecycle,
       updatedAt: bc.last_visit_at ? new Date(bc.last_visit_at).getTime() : undefined,
       fromBackend: true,
@@ -99,6 +99,7 @@ export function ContactBookPage({ sessions, onNavigateToSession }: Props): React
         window.electronAPI.invoke('contacts:list').catch(() => []) as Promise<Contact[]>,
         window.electronAPI.invoke('backend:customers-list').catch(() => []) as Promise<BackendCustomer[]>,
       ]);
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (!cancelled) {
         setContacts(mergeContacts(localList, backendList));
       }
@@ -127,7 +128,7 @@ export function ContactBookPage({ sessions, onNavigateToSession }: Props): React
     [contacts],
   );
   const totalGmv = useMemo(
-    () => contacts.reduce((sum, c) => sum + (c.gmv ?? 0), 0),
+    () => contacts.reduce((sum, c) => sum + c.gmv, 0),
     [contacts],
   );
 
@@ -158,7 +159,7 @@ export function ContactBookPage({ sessions, onNavigateToSession }: Props): React
           <BusinessCard
             contact={selectedContact}
             sessions={sessions}
-            onBack={() => setSelectedContact(null)}
+            onBack={() => { setSelectedContact(null); }}
             onNavigateToSession={onNavigateToSession}
           />
         ) : (
@@ -221,7 +222,7 @@ function ContactList({
           prefix={<SearchOutlined />}
           placeholder="搜索联系人"
           value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
+          onChange={(e) => { onSearchChange(e.target.value); }}
           style={{ width: 280 }}
         />
       </div>
@@ -230,7 +231,7 @@ function ContactList({
         renderItem={(c) => (
           <List.Item
             className="cb-list-item"
-            onClick={() => onSelectContact(c)}
+            onClick={() => { onSelectContact(c); }}
             actions={[
               <Tooltip key="copy" title="复制名称">
                 <Button

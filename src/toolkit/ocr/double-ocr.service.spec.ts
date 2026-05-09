@@ -1,65 +1,115 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DoubleOcrService } from './double-ocr.service';
-import type { OcrResult, OcrRequest } from './types';
+import { PaddleResidentService } from './paddle-resident.service';
+import { VisualEngineService } from '../visual-engine/visual-engine.service';
+import { vote } from './voting';
 
-const PADDLE_RESULT: OcrResult = {
-  boxes: [{ text: 'hello', confidence: 0.9, box: [0, 0, 100, 20] }],
-  engine: 'paddle',
-};
-const RAPID_RESULT: OcrResult = {
-  boxes: [{ text: 'hello', confidence: 0.85, box: [1, 1, 100, 20] }],
-  engine: 'rapid',
-};
-
-const REQ: OcrRequest = { image_b64: 'abc' };
-
-const makeMockEngine = (result?: OcrResult, error?: string) => ({
-  recognize: error
-    ? vi.fn().mockRejectedValue(new Error(error))
-    : vi.fn().mockResolvedValue(result),
-});
+vi.mock('./paddle-resident.service');
+vi.mock('../visual-engine/visual-engine.service');
+vi.mock('./voting');
 
 describe('DoubleOcrService', () => {
-  it('calls vote when both engines succeed', async () => {
-    const paddle = makeMockEngine(PADDLE_RESULT);
-    const rapid  = makeMockEngine(RAPID_RESULT);
-    const svc = new DoubleOcrService(paddle as any, rapid as any);
-    const out = await svc.recognize(REQ);
-    expect(out.engine).toBe('voted');
-    expect(paddle.recognize).toHaveBeenCalledWith(REQ);
-    expect(rapid.recognize).toHaveBeenCalledWith(REQ);
+  let service: DoubleOcrService;
+  let mockPaddle: { recognize: ReturnType<typeof vi.fn> };
+  let mockVisualEngine: { ocrOnImage: ReturnType<typeof vi.fn> };
+
+  const mockRequest = { image_b64: 'test_image' };
+  const mockResult = { boxes: [{ text: 'hello', x: 10, y: 20, w: 50, h: 20, confidence: 0.9 }] };
+
+  beforeEach(() => {
+    mockPaddle = {
+      recognize: vi.fn(),
+    };
+    mockVisualEngine = {
+      ocrOnImage: vi.fn(),
+    };
+
+    service = new DoubleOcrService(
+      mockPaddle as PaddleResidentService,
+      mockVisualEngine as unknown as VisualEngineService,
+    );
+    vi.clearAllMocks();
   });
 
-  it('returns paddle result when rapid fails', async () => {
-    const paddle = makeMockEngine(PADDLE_RESULT);
-    const rapid  = makeMockEngine(undefined, 'rapid failed');
-    const svc = new DoubleOcrService(paddle as any, rapid as any);
-    const out = await svc.recognize(REQ);
-    expect(out.engine).toBe('paddle');
-  });
+  describe('recognize', () => {
+    it('votes when both engines succeed', async () => {
+      mockPaddle.recognize.mockResolvedValue({ boxes: [{ text: 'paddle', confidence: 0.85 }] });
+      mockVisualEngine.ocrOnImage.mockResolvedValue({ boxes: [{ text: 'rapid', confidence: 0.95 }] });
+      vi.mocked(vote).mockReturnValue(mockResult);
 
-  it('returns rapid result when paddle fails', async () => {
-    const paddle = makeMockEngine(undefined, 'paddle failed');
-    const rapid  = makeMockEngine(RAPID_RESULT);
-    const svc = new DoubleOcrService(paddle as any, rapid as any);
-    const out = await svc.recognize(REQ);
-    expect(out.engine).toBe('rapid');
-  });
+      const result = await service.recognize(mockRequest);
 
-  it('throws when both engines fail', async () => {
-    const paddle = makeMockEngine(undefined, 'paddle failed');
-    const rapid  = makeMockEngine(undefined, 'rapid failed');
-    const svc = new DoubleOcrService(paddle as any, rapid as any);
-    await expect(svc.recognize(REQ)).rejects.toThrow('Both OCR engines failed');
-  });
+      expect(vote).toHaveBeenCalledWith(
+        { boxes: [{ text: 'paddle', confidence: 0.85 }] },
+        { boxes: [{ text: 'rapid', confidence: 0.95 }] },
+      );
+      expect(result).toEqual(mockResult);
+    });
 
-  it('runs both engines in parallel', async () => {
-    const order: string[] = [];
-    const paddle = { recognize: vi.fn().mockImplementation(async () => { order.push('paddle'); return PADDLE_RESULT; }) };
-    const rapid  = { recognize: vi.fn().mockImplementation(async () => { order.push('rapid');  return RAPID_RESULT;  }) };
-    const svc = new DoubleOcrService(paddle as any, rapid as any);
-    await svc.recognize(REQ);
-    expect(order).toContain('paddle');
-    expect(order).toContain('rapid');
+    it('returns paddle result when visual engine fails', async () => {
+      const paddleResult = { boxes: [{ text: 'paddle' }] };
+      mockPaddle.recognize.mockResolvedValue(paddleResult);
+      mockVisualEngine.ocrOnImage.mockRejectedValue(new Error('Visual engine failed'));
+
+      const result = await service.recognize(mockRequest);
+
+      expect(result).toEqual(paddleResult);
+      expect(vote).not.toHaveBeenCalled();
+    });
+
+    it('returns visual engine result when paddle fails', async () => {
+      const rapidResult = { boxes: [{ text: 'rapid' }] };
+      mockPaddle.recognize.mockRejectedValue(new Error('Paddle failed'));
+      mockVisualEngine.ocrOnImage.mockResolvedValue(rapidResult);
+
+      const result = await service.recognize(mockRequest);
+
+      expect(result).toEqual(rapidResult);
+      expect(vote).not.toHaveBeenCalled();
+    });
+
+    it('throws when both engines fail', async () => {
+      mockPaddle.recognize.mockRejectedValue(new Error('Paddle failed'));
+      mockVisualEngine.ocrOnImage.mockRejectedValue(new Error('Visual engine failed'));
+
+      await expect(service.recognize(mockRequest)).rejects.toThrow('Both OCR engines failed');
+    });
+
+    it('runs both engines in parallel', async () => {
+      mockPaddle.recognize.mockResolvedValue({ boxes: [] });
+      mockVisualEngine.ocrOnImage.mockResolvedValue({ boxes: [] });
+      vi.mocked(vote).mockReturnValue({ boxes: [] });
+
+      await service.recognize(mockRequest);
+
+      expect(mockPaddle.recognize).toHaveBeenCalledWith(mockRequest);
+      expect(mockVisualEngine.ocrOnImage).toHaveBeenCalledWith(mockRequest.image_b64);
+    });
+
+    it('passes request to paddle and image_b64 to visual engine', async () => {
+      mockPaddle.recognize.mockResolvedValue({ boxes: [] });
+      mockVisualEngine.ocrOnImage.mockResolvedValue({ boxes: [] });
+      vi.mocked(vote).mockReturnValue({ boxes: [] });
+
+      await service.recognize(mockRequest);
+
+      expect(mockPaddle.recognize).toHaveBeenCalledWith(mockRequest);
+      expect(mockVisualEngine.ocrOnImage).toHaveBeenCalledWith(mockRequest.image_b64);
+    });
+
+    it('handles large OCR results', async () => {
+      const largeBoxes = Array(1000).fill(null).map((_, i) => ({
+        text: `box${String(i)}`,
+        confidence: 0.8,
+      }));
+      const largeResult = { boxes: largeBoxes };
+
+      mockPaddle.recognize.mockResolvedValue(largeResult);
+      mockVisualEngine.ocrOnImage.mockRejectedValue(new Error('Failed'));
+
+      const result = await service.recognize(mockRequest);
+
+      expect(result.boxes).toHaveLength(1000);
+    });
   });
 });

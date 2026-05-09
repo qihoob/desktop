@@ -22,7 +22,7 @@ export function AiModeSwitch({ mode, onChange }: Props): React.ReactElement {
         <button
           key={m}
           className={`ai-mode-btn${mode === m ? ' active' : ''}`}
-          onClick={() => onChange(m)}
+          onClick={() => { onChange(m); }}
           title={AI_MODE_TITLE[m]}
         >
           <span>{AI_MODE_ICON[m]}</span>

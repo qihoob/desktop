@@ -7,7 +7,7 @@ import { dirname, join } from 'path';
 import { existsSync } from 'fs';
 import { PYTHON_DIR, EMBEDDED_PYTHON_EXE } from '../../main/config/paths';
 
-const SYNC_INTERVAL_MS = 2;
+const SYNC_INTERVAL_MS = 16;  // ~60 fps — sufficient for smooth window tracking without saturating the Python stdin pipe
 const GUARD_INTERVAL_MS = 2000;
 
 @Injectable()
@@ -39,12 +39,17 @@ export class WindowSyncService implements OnModuleDestroy {
   private get pythonExe(): string {
     if (existsSync(EMBEDDED_PYTHON_EXE)) return EMBEDDED_PYTHON_EXE;
     const envExe = process.env['PYTHON_EXEC'];
-    const candidates = envExe ? [envExe] : [
-      'C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python312\\python.exe',
-      'C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe',
-      'C:\\Python312\\python.exe',
-      'C:\\Python311\\python.exe',
-    ];
+    const localAppData = process.env['LOCALAPPDATA'] ?? '';
+    const candidates = envExe
+      ? [envExe]
+      : [
+          `${localAppData}\\Programs\\Python\\Python312\\python.exe`,
+          `${localAppData}\\Programs\\Python\\Python311\\python.exe`,
+          `${localAppData}\\Programs\\Python\\Python310\\python.exe`,
+          'C:\\Python312\\python.exe',
+          'C:\\Python311\\python.exe',
+          'C:\\Python310\\python.exe',
+        ];
     return candidates.find((p) => existsSync(p)) ?? 'python';
   }
 
@@ -170,8 +175,8 @@ export class WindowSyncService implements OnModuleDestroy {
       failStart();
       if (this.syncWorker === w) this.syncWorker = null;
     });
-    w.stderr!.on('data', (d: Buffer) => console.error('[SyncWorker stderr]', d.toString().trim()));
-    w.stdout!.on('data', (d: Buffer) => {
+    w.stderr.on('data', (d: Buffer) => { console.error('[SyncWorker stderr]', d.toString().trim()); });
+    w.stdout.on('data', (d: Buffer) => {
       const s = d.toString();
       if (!ownerAcked && s.includes('OK')) {
         ownerAcked = true;
@@ -187,7 +192,7 @@ export class WindowSyncService implements OnModuleDestroy {
       }
       if (this.shouldBindOwner) {
         console.log(`[SyncWorker] spawned pid=${w.pid}, sending owner hwnd=0x${this.lockedHwnd.toString(16)} main=0x${this.cachedMainHwnd.toString(16)}`);
-        try { w.stdin!.write(`owner ${this.lockedHwnd} ${this.cachedMainHwnd}\n`); }
+        try { w.stdin.write(`owner ${this.lockedHwnd} ${this.cachedMainHwnd}\n`); }
         catch (e) {
           console.warn('[SyncWorker] owner write failed:', e);
           failStart();
@@ -205,7 +210,7 @@ export class WindowSyncService implements OnModuleDestroy {
     if (this.syncWorker) {
       try { this.syncWorker.stdin!.write('quit\n'); } catch {}
       const w = this.syncWorker;
-      setTimeout(() => { try { w.kill(); } catch {} }, 500);
+      setTimeout(() => { try { w.kill(); } catch {} }, 2000);
       this.syncWorker = null;
     }
   }
@@ -219,12 +224,12 @@ export class WindowSyncService implements OnModuleDestroy {
       windowsHide: true,
     });
     this.guardWorker = g;
-    g.on('error', (err) => console.error('[Guard] error:', err.message));
+    g.on('error', (err) => { console.error('[Guard] error:', err.message); });
     g.on('exit', (code) => {
       console.warn('[Guard] exited:', code);
       if (this.guardWorker === g) this.guardWorker = null;
     });
-    g.stdout!.on('data', (data: Buffer) => {
+    g.stdout.on('data', (data: Buffer) => {
       if (data.toString().includes('GONE')) {
         console.warn('[Guard] window gone!');
         this.onGoneCallback?.();
@@ -250,7 +255,7 @@ export class WindowSyncService implements OnModuleDestroy {
     if (this.guardWorker) {
       try { this.guardWorker.stdin!.write('quit\n'); } catch {}
       const g = this.guardWorker;
-      setTimeout(() => { try { g.kill(); } catch {} }, 500);
+      setTimeout(() => { try { g.kill(); } catch {} }, 2000);
       this.guardWorker = null;
     }
   }
@@ -266,7 +271,7 @@ export class WindowSyncService implements OnModuleDestroy {
 
   private startLockSync(): void {
     this.stopLockSync();
-    this.lockSyncTimer = setInterval(() => this.syncFast(), SYNC_INTERVAL_MS);
+    this.lockSyncTimer = setInterval(() => { this.syncFast(); }, SYNC_INTERVAL_MS);
   }
 
   private stopLockSync(): void {

@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+type RectLike = { left: number; top: number; right: number; bottom: number };
+
 const mockEnumWindows = vi.hoisted(() => vi.fn());
 const mockGetAncestor = vi.hoisted(() => vi.fn());
-const mockGetWindowRect = vi.hoisted(() => vi.fn((_hwnd: bigint, rect: any) => {
+const mockGetWindowRect = vi.hoisted(() => vi.fn((_hwnd: bigint, rect: RectLike) => {
   rect.left = 100;
   rect.top = 100;
   rect.right = 1100;
@@ -27,10 +29,10 @@ const mockGetWindowThreadProcessId = vi.hoisted(() => vi.fn((_hwnd: bigint, pidB
 
 vi.mock('koffi', () => ({
   default: {
-    register: (fn: unknown) => fn,
+    register: (fn: unknown): unknown => fn,
     unregister: vi.fn(),
-    pointer: vi.fn((v) => v),
-    address: vi.fn((value) => typeof value === 'bigint' ? value : BigInt(value as number)),
+    pointer: vi.fn((v: unknown): unknown => v),
+    address: vi.fn((value: unknown) => typeof value === 'bigint' ? value : BigInt(value as number)),
   },
 }));
 
@@ -56,7 +58,7 @@ describe('WindowFinderService', () => {
     vi.clearAllMocks();
     svc = new WindowFinderService();
     mockGetAncestor.mockImplementation((hwnd: bigint) => hwnd === 0x1111n ? 0x2222n : hwnd);
-    mockGetWindowRect.mockImplementation((_hwnd: bigint, rect: any) => {
+    mockGetWindowRect.mockImplementation((_hwnd: bigint, rect: RectLike) => {
       rect.left = 100;
       rect.top = 100;
       rect.right = 1100;
@@ -83,7 +85,7 @@ describe('WindowFinderService', () => {
   });
 
   it('keeps raw hwnd when root-owner has zero-size bounds', () => {
-    mockGetWindowRect.mockImplementation((hwnd: bigint, rect: any) => {
+    mockGetWindowRect.mockImplementation((hwnd: bigint, rect: RectLike) => {
       if (hwnd === 0x2222n) {
         rect.left = 0;
         rect.top = 0;
@@ -107,7 +109,7 @@ describe('WindowFinderService', () => {
 
   it('lists zero-size visible titled windows', () => {
     mockGetAncestor.mockImplementation((hwnd: bigint) => hwnd);
-    mockGetWindowRect.mockImplementation((_hwnd: bigint, rect: any) => {
+    mockGetWindowRect.mockImplementation((_hwnd: bigint, rect: RectLike) => {
       rect.left = 0;
       rect.top = 0;
       rect.right = 0;
@@ -126,8 +128,8 @@ describe('WindowFinderService', () => {
   });
 
   it('prefers chrome top-level window over render host sibling', () => {
-    mockGetAncestor.mockImplementation((hwnd: bigint) => 0x2222n);
-    mockGetWindowRect.mockImplementation((hwnd: bigint, rect: any) => {
+    mockGetAncestor.mockImplementation(() => 0x2222n);
+    mockGetWindowRect.mockImplementation((hwnd: bigint, rect: RectLike) => {
       if (hwnd === 0x1111n) {
         rect.left = 200;
         rect.top = 150;

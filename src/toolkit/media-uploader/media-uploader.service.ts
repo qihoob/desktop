@@ -31,7 +31,7 @@ export class MediaUploaderService {
       headers: { Authorization: `Bearer ${this.token}` },
       body,
     });
-    if (!res.ok) throw new Error(`Media upload failed: ${res.status}`);
+    if (!res.ok) throw new Error(`Media upload failed: ${String(res.status)}`);
     return res.json() as Promise<UploadResult>;
   }
 }

@@ -14,7 +14,7 @@ export function PackTab(): React.ReactElement {
     if (!activeGroupId) return;
     void loadStudioPacks().then((list) => {
       setPacks(list);
-    }).catch(() => { void message.error('加载 Pack 列表失败'); });
+    }).catch(() => { void message.error('加载操作目标列表失败'); });
   }, [activeGroupId, setPacks]);
 
   return (

@@ -66,6 +66,7 @@ export const SWP_NOACTIVATE  = 0x0010;
 export const SWP_FRAMECHANGED = 0x0020;
 export const SWP_SHOWWINDOW  = 0x0040;
 export const SWP_HIDEWINDOW  = 0x0080;
+export const SWP_NOSENDCHANGING = 0x0400;
 
 // ShowWindow commands
 export const SW_HIDE            = 0;
@@ -134,6 +135,13 @@ export const SetWindowLongW = bind(() =>
   user32!.func('long SetWindowLongW(void* hWnd, int nIndex, long dwNewLong)')
 );
 
+// GWL / GWLP index constants
+export const GWLP_HWNDPARENT = -8;
+
+export const SetWindowLongPtrW = bind(() =>
+  user32!.func('intptr_t SetWindowLongPtrW(void* hWnd, int nIndex, intptr_t dwNewLong)')
+);
+
 export const SetWindowPos = bind(() =>
   user32!.func('bool SetWindowPos(void* hWnd, void* hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags)')
 );
@@ -157,6 +165,15 @@ export const MOUSEEVENTF_RIGHTDOWN = 0x0008;
 export const MOUSEEVENTF_RIGHTUP   = 0x0010;
 export const MOUSEEVENTF_ABSOLUTE  = 0x8000;
 export const MOUSEEVENTF_WHEEL     = 0x0800;
+
+// Window messages for direct-HWND mouse posting (no global cursor / no activation).
+export const WM_MOUSEMOVE   = 0x0200;
+export const WM_LBUTTONDOWN = 0x0201;
+export const WM_LBUTTONUP   = 0x0202;
+export const WM_RBUTTONDOWN = 0x0204;
+export const WM_RBUTTONUP   = 0x0205;
+export const MK_LBUTTON     = 0x0001;
+export const MK_RBUTTON     = 0x0002;
 
 export const SetCursorPos = bind(() =>
   user32!.func('bool SetCursorPos(int X, int Y)')

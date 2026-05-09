@@ -1,4 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { DoubleOcrService } from '../../toolkit/ocr/double-ocr.service';
+import type { CoordinateMapService } from '../../toolkit/coordinate-map/coordinate-map.service';
+import type { WebContentsAdapterService } from '../../toolkit/web-contents-adapter/web-contents-adapter.service';
+import type { LockService } from '../window-bind/lock.service';
+import type { StateDetectorService } from '../state/state-detector.service';
+import type { PackResolverService } from '../resolver/pack-resolver.service';
+import type { CheckpointService } from './checkpoint.service';
+import type { AtomDef } from '@shared/anchor-studio-schema';
 
 const mocks = vi.hoisted(() => ({
   getAnchor: vi.fn(),
@@ -19,11 +27,11 @@ const mocks = vi.hoisted(() => ({
 
 import { StepExecutorService } from './step-executor.service';
 
-function makeExecutor() {
+function makeExecutor(): StepExecutorService {
   return new StepExecutorService(
-    { recognize: mocks.recognize } as any,
-    { getAnchor: mocks.getAnchor } as any,
-    { domClick: mocks.domClick, evalJs: mocks.evalJs, domInput: mocks.domInput } as any,
+    { recognize: mocks.recognize } as unknown as DoubleOcrService,
+    { getAnchor: mocks.getAnchor } as unknown as CoordinateMapService,
+    { domClick: mocks.domClick, evalJs: mocks.evalJs, domInput: mocks.domInput } as unknown as WebContentsAdapterService,
     {
       click: mocks.click,
       rightClick: mocks.rightClick,
@@ -32,9 +40,10 @@ function makeExecutor() {
       pressKey: mocks.pressKey,
       captureWindow: mocks.captureWindow,
       getSession: mocks.getSession,
-    } as any,
-    { detect: mocks.detect } as any,
-    { resolveAtom: mocks.resolveAtom } as any,
+    } as unknown as LockService,
+    { detect: mocks.detect } as unknown as StateDetectorService,
+    { resolveAtom: mocks.resolveAtom } as unknown as PackResolverService,
+    { isDone: vi.fn().mockReturnValue(false), markDone: vi.fn(), clearRun: vi.fn() } as unknown as CheckpointService,
   );
 }
 
@@ -136,7 +145,7 @@ describe('StepExecutorService — DomElement paths', () => {
 
   it('throws on unknown step type', async () => {
     const svc = makeExecutor();
-    await expect(svc.execute({ id: 'x', type: 'unknown' as any }, ctx())).rejects.toThrow('Unknown step type');
+    await expect(svc.execute({ id: 'x', type: 'unknown' as unknown as 'delay' }, ctx())).rejects.toThrow('Unknown step type');
   });
 
   it('throws immediately if signal already aborted', async () => {
@@ -253,7 +262,7 @@ describe('StepExecutorService — DomElement paths', () => {
         { id: 'chat', name: '聊天窗', fingerprint: { stateId: 'chat', ocrKeywords: ['发送', '消息'] }, steps: [] },
         { id: 'feed', name: '动态页', fingerprint: { stateId: 'feed' }, steps: [] },
       ],
-    } as any, { groupId: 'xhs-web', sessionId: 's1' });
+    }, { groupId: 'xhs-web', sessionId: 's1' });
     expect(matches[0]).toMatchObject({ scenarioId: 'chat', score: 5, selected: true });
     expect(matches[1]).toMatchObject({ scenarioId: 'feed', score: 0 });
   });
@@ -271,7 +280,7 @@ describe('StepExecutorService — DomElement paths', () => {
       startFingerprint: { stateId: 'chat', ocrKeywords: ['发送'] },
       steps: [{ id: 'child', type: 'setVar', variable: 'result', value: 'ok' }],
       scenarios: [],
-    } as any, undefined, runtime);
+    } as unknown as AtomDef, undefined, runtime);
     expect(runtime.variables.result).toBe('ok');
     expect(result).toMatchObject({ scenarioName: '程序 Atom', selected: true, score: 4 });
     expect(trace).toHaveBeenCalledWith(expect.objectContaining({ type: 'atom_selected', atomId: 'prog-1' }));

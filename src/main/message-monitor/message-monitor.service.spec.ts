@@ -1,4 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { VisualEngineService } from '../../toolkit/visual-engine/visual-engine.service';
+import type { DoubleOcrService } from '../../toolkit/ocr/double-ocr.service';
+import type { WindowBindService } from '../window-bind/window-bind.service';
+import type { BackendHttpService } from '../bridge/backend-http.service';
 
 const { mockExistsSync, mockReadFileSync, mockWriteFile } = vi.hoisted(() => ({
   mockExistsSync: vi.fn(),
@@ -24,7 +28,7 @@ import { MessageMonitorService } from './message-monitor.service';
 function makeHttp() {
   return { post: vi.fn().mockResolvedValue(null) };
 }
-function makeScreenshot() {
+function makeVisualEngine() {
   return { capture: vi.fn() };
 }
 function makeOcr() {
@@ -34,12 +38,12 @@ function makeWindowBind() {
   return { sessions: { get: vi.fn() } };
 }
 
-function makeSvc() {
+function makeSvc(): MessageMonitorService {
   return new MessageMonitorService(
-    makeScreenshot() as any,
-    makeOcr() as any,
-    makeWindowBind() as any,
-    makeHttp() as any,
+    makeVisualEngine() as unknown as VisualEngineService,
+    makeOcr() as unknown as DoubleOcrService,
+    makeWindowBind() as unknown as WindowBindService,
+    makeHttp() as unknown as BackendHttpService,
   );
 }
 
@@ -59,7 +63,7 @@ describe('MessageMonitorService', () => {
 
   it('onModuleInit skips gracefully when cache file does not exist', () => {
     mockExistsSync.mockReturnValue(false);
-    expect(() => svc.onModuleInit()).not.toThrow();
+    expect(() => { svc.onModuleInit(); }).not.toThrow();
     expect(mockReadFileSync).not.toHaveBeenCalled();
   });
 
@@ -68,7 +72,7 @@ describe('MessageMonitorService', () => {
     const entries: [string, number][] = [['key1', now - 1000]];
     mockExistsSync.mockReturnValue(true);
     mockReadFileSync.mockReturnValue(JSON.stringify(entries));
-    expect(() => svc.onModuleInit()).not.toThrow();
+    expect(() => { svc.onModuleInit(); }).not.toThrow();
     expect(mockReadFileSync).toHaveBeenCalledWith(expect.stringContaining('sent-cache.json'), 'utf8');
   });
 
@@ -78,13 +82,13 @@ describe('MessageMonitorService', () => {
     mockExistsSync.mockReturnValue(true);
     mockReadFileSync.mockReturnValue(JSON.stringify(stale));
     // No error, stale entry silently dropped
-    expect(() => svc.onModuleInit()).not.toThrow();
+    expect(() => { svc.onModuleInit(); }).not.toThrow();
   });
 
   it('onModuleInit handles corrupt JSON gracefully', () => {
     mockExistsSync.mockReturnValue(true);
     mockReadFileSync.mockReturnValue('not-valid-json!!!');
-    expect(() => svc.onModuleInit()).not.toThrow();
+    expect(() => { svc.onModuleInit(); }).not.toThrow();
   });
 
   // --- session lifecycle ---
@@ -101,11 +105,11 @@ describe('MessageMonitorService', () => {
     svc.startSession('s1');
     svc.startSession('s1');  // should not create a second timer
     svc.stopSession('s1');   // single stop should cleanly remove the session
-    expect(() => svc.stopSession('s1')).not.toThrow(); // second stop is safe
+    expect(() => { svc.stopSession('s1'); }).not.toThrow(); // second stop is safe
   });
 
   it('stopSession on unknown session does not throw', () => {
-    expect(() => svc.stopSession('nonexistent')).not.toThrow();
+    expect(() => { svc.stopSession('nonexistent'); }).not.toThrow();
   });
 
   // --- onModuleDestroy ---
@@ -113,6 +117,6 @@ describe('MessageMonitorService', () => {
   it('onModuleDestroy clears all running sessions without error', () => {
     svc.startSession('s1');
     svc.startSession('s2');
-    expect(() => svc.onModuleDestroy()).not.toThrow();
+    expect(() => { svc.onModuleDestroy(); }).not.toThrow();
   });
 });

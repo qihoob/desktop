@@ -38,14 +38,14 @@ describe('CoordinateMapService', () => {
   it('getAnchor returns anchor for matching state', () => {
     const a = svc.getAnchor('wechat', 'main', 'send_btn');
     expect(a).not.toBeNull();
-    expect(a!.x).toBe(100);
-    expect(a!.y).toBe(200);
+    expect((a as NonNullable<typeof a>).x).toBe(100);
+    expect((a as NonNullable<typeof a>).y).toBe(200);
   });
 
   it('getAnchor falls back to * when state not found', () => {
     const a = svc.getAnchor('wechat', 'unknown_state', 'back_btn');
     expect(a).not.toBeNull();
-    expect(a!.id).toBe('back_btn');
+    expect((a as NonNullable<typeof a>).id).toBe('back_btn');
   });
 
   it('getAnchor returns null for missing anchor id', () => {
@@ -69,11 +69,11 @@ describe('CoordinateMapService', () => {
   it('markStale sets stale flag on anchor', () => {
     svc.markStale('wechat', 'main', 'send_btn');
     const a = svc.getAnchor('wechat', 'main', 'send_btn');
-    expect(a!.stale).toBe(true);
+    expect((a as NonNullable<typeof a>).stale).toBe(true);
   });
 
   it('markStale is safe for unknown anchor', () => {
-    expect(() => svc.markStale('wechat', 'main', 'ghost')).not.toThrow();
+    expect(() => { svc.markStale('wechat', 'main', 'ghost'); }).not.toThrow();
   });
 
   it('getVersion returns the map version', () => {

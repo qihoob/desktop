@@ -29,7 +29,7 @@ export function ScreenshotCanvas({ zoom, ocrCandidates = [], onAcceptCandidate }
   const commitAnchor = useCallback(
     (d: DragState) => {
       if (!placingType) return;
-      const id = `${placingType.toLowerCase()}_${nextIdRef.current++}`;
+      const id = `${placingType.toLowerCase()}_${String(nextIdRef.current++)}`;
       const ix = Math.round(d.startX / zoom);
       const iy = Math.round(d.startY / zoom);
       const ex = Math.round(d.endX / zoom);
@@ -81,7 +81,7 @@ export function ScreenshotCanvas({ zoom, ocrCandidates = [], onAcceptCandidate }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setCanvasMode('idle'); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); };
   }, [setCanvasMode]);
 
   const stateAnchors = anchors[activeState] ?? {};
@@ -114,12 +114,12 @@ export function ScreenshotCanvas({ zoom, ocrCandidates = [], onAcceptCandidate }
         <AnchorOverlay
           key={a.id} anchor={a} zoom={zoom}
           selected={a.id === selectedAnchorId}
-          onClick={() => setSelectedAnchor(a.id)}
+          onClick={() => { setSelectedAnchor(a.id); }}
         />
       ))}
 
       {ocrCandidates.map((c, i) => (
-        <Tooltip key={i} title={
+        <Tooltip key={`ocr-${String(i)}-${String(c.box[0])}-${String(c.box[1])}`} title={
           <Button size="small" icon={<CheckOutlined />} onClick={() => onAcceptCandidate?.(c)}>
             采纳为锚点
           </Button>
@@ -143,7 +143,7 @@ export function ScreenshotCanvas({ zoom, ocrCandidates = [], onAcceptCandidate }
           position: 'absolute',
           left: Math.min(drag.startX, drag.endX), top: Math.min(drag.startY, drag.endY),
           width: Math.abs(drag.endX - drag.startX), height: Math.abs(drag.endY - drag.startY),
-          border: `2px dashed ${ANCHOR_COLORS[placingType ?? 'Area'] ?? '#6366F1'}`,
+          border: `2px dashed ${(ANCHOR_COLORS as Record<string, string | undefined>)[placingType ?? 'Area'] ?? '#6366F1'}`,
           background: 'rgba(99,102,241,0.08)', pointerEvents: 'none',
         }} />
       )}
@@ -154,7 +154,7 @@ export function ScreenshotCanvas({ zoom, ocrCandidates = [], onAcceptCandidate }
 function AnchorOverlay({ anchor, zoom, selected, onClick }: {
   anchor: AnchorDef; zoom: number; selected: boolean; onClick: () => void;
 }): React.ReactElement {
-  const color = ANCHOR_COLORS[anchor.type] ?? '#6366F1';
+  const color = (ANCHOR_COLORS as Record<string, string | undefined>)[anchor.type] ?? '#6366F1';
   const border = selected ? `2px solid ${color}` : `1px solid ${color}`;
 
   if (anchor.type === 'Point' && anchor.x !== undefined) {
@@ -163,7 +163,7 @@ function AnchorOverlay({ anchor, zoom, selected, onClick }: {
         onClick={(e) => { e.stopPropagation(); onClick(); }}
         title={`${anchor.id} (Point)`}
         style={{
-          position: 'absolute', left: anchor.x * zoom - 6, top: anchor.y! * zoom - 6,
+          position: 'absolute', left: anchor.x * zoom - 6, top: (anchor.y as number) * zoom - 6,
           width: 12, height: 12, borderRadius: '50%', background: color, border,
           cursor: 'pointer', boxShadow: selected ? '0 0 0 2px rgba(255,255,255,0.4)' : 'none', zIndex: 10,
         }}

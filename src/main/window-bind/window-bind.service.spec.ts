@@ -1,8 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+type Rect = { left: number; top: number; right: number; bottom: number };
+type Point = { x: number; y: number };
+type Placement = { length?: number; flags: number; showCmd: number; ptMinPosition: Point; ptMaxPosition: Point; rcNormalPosition: Rect };
+
 const windowPosStore = new Map<bigint, { left: number; top: number; right: number; bottom: number }>();
 const { mockGetWindowRect, mockGetClientRect, mockClientToScreen, mockDwmGetWindowAttribute, mockSetWindowPos, mockShowWindow, mockIsWindow, mockIsIconic, mockGetWindowPlacement, mockSetWindowPlacement } = vi.hoisted(() => ({
-  mockGetWindowRect: vi.fn((hwnd: bigint, rect: any) => {
+  mockGetWindowRect: vi.fn((hwnd: bigint, rect: Rect) => {
     const stored = windowPosStore.get(hwnd);
     if (stored) {
       rect.left = stored.left; rect.top = stored.top;
@@ -12,16 +16,16 @@ const { mockGetWindowRect, mockGetClientRect, mockClientToScreen, mockDwmGetWind
     }
     return true;
   }),
-  mockGetClientRect: vi.fn((_hwnd: bigint, rect: any) => {
+  mockGetClientRect: vi.fn((_hwnd: bigint, rect: Rect) => {
     rect.left = 0; rect.top = 0; rect.right = 1900; rect.bottom = 1040;
     return true;
   }),
-  mockClientToScreen: vi.fn((_hwnd: bigint, point: any) => {
+  mockClientToScreen: vi.fn((_hwnd: bigint, point: Point) => {
     point.x = 110; point.y = 60;
     return true;
   }),
   mockDwmGetWindowAttribute: vi.fn(() => -1),
-  mockSetWindowPos: vi.fn((hwnd: bigint, _after: any, x: number, y: number, cx: number, cy: number, _flags: number) => {
+  mockSetWindowPos: vi.fn((hwnd: bigint, _after: bigint | null, x: number, y: number, cx: number, cy: number) => {
     if (x !== 0 || y !== 0 || cx !== 0 || cy !== 0) {
       windowPosStore.set(hwnd, { left: x, top: y, right: x + cx, bottom: y + cy });
     }
@@ -29,7 +33,7 @@ const { mockGetWindowRect, mockGetClientRect, mockClientToScreen, mockDwmGetWind
   mockShowWindow: vi.fn(),
   mockIsWindow: vi.fn(() => true),
   mockIsIconic: vi.fn(() => false),
-  mockGetWindowPlacement: vi.fn((_hwnd: bigint, placement: any) => {
+  mockGetWindowPlacement: vi.fn((_hwnd: bigint, placement: Placement) => {
     placement.length = 44;
     placement.flags = 0;
     placement.showCmd = 1;
@@ -75,6 +79,7 @@ vi.mock('./platform-detector', () => ({
 }));
 
 import { WindowBindService } from './window-bind.service';
+import type { BrowserWindow } from 'electron';
 import type { WindowFinderService } from '../../toolkit/window-finder/window-finder.service';
 import type { WindowSyncService } from '../../toolkit/window-sync/window-sync.service';
 
@@ -94,8 +99,8 @@ function getLockCallbacks(sync: WindowSyncService) {
   const calls = (sync.lock as ReturnType<typeof vi.fn>).mock.calls;
   const last = calls[calls.length - 1];
   return {
-    onGone: last?.[14] as (() => void) | undefined,
-    onStartFailed: last?.[15] as (() => void) | undefined,
+    onGone: last[14] as (() => void) | undefined,
+    onStartFailed: last[15] as (() => void) | undefined,
   };
 }
 
@@ -112,7 +117,7 @@ function makeShellWin(x = 100, y = 50, w = 1920, h = 1080) {
     once: vi.fn(),
     off: vi.fn(),
     isDestroyed: vi.fn(() => false),
-  } as any;
+  } as unknown as BrowserWindow;
 }
 
 describe('WindowBindService', () => {
@@ -124,7 +129,7 @@ describe('WindowBindService', () => {
 
   beforeEach(() => {
     windowPosStore.clear();
-    mockGetWindowRect.mockImplementation((_hwnd: bigint, rect: any) => {
+    mockGetWindowRect.mockImplementation((_hwnd: bigint, rect: Rect) => {
       const stored = windowPosStore.get(_hwnd);
       if (stored) {
         rect.left = stored.left; rect.top = stored.top;
@@ -134,18 +139,18 @@ describe('WindowBindService', () => {
       }
       return true;
     });
-    mockGetClientRect.mockImplementation((_hwnd: bigint, rect: any) => {
+    mockGetClientRect.mockImplementation((_hwnd: bigint, rect: Rect) => {
       rect.left = 0; rect.top = 0; rect.right = 1900; rect.bottom = 1040;
       return true;
     });
-    mockClientToScreen.mockImplementation((_hwnd: bigint, point: any) => {
+    mockClientToScreen.mockImplementation((_hwnd: bigint, point: Point) => {
       point.x = 110; point.y = 60;
       return true;
     });
     mockDwmGetWindowAttribute.mockImplementation(() => -1);
     mockIsWindow.mockReturnValue(true);
     mockIsIconic.mockReturnValue(false);
-    mockGetWindowPlacement.mockImplementation((_hwnd: bigint, placement: any) => {
+    mockGetWindowPlacement.mockImplementation((_hwnd: bigint, placement: Placement) => {
       placement.length = 44;
       placement.flags = 0;
       placement.showCmd = 1;
@@ -266,7 +271,7 @@ describe('WindowBindService', () => {
     svc.setControlWindow(makeShellWin());
     const id = svc.findAndBindWechat();
     expect(id).not.toBeNull();
-    expect(svc.sessions.get(id!)?.groupId).toBe('wechat');
+    expect(svc.sessions.get(id as string)?.groupId).toBe('wechat');
   });
 
   it('health check marks session lost when IsWindow returns false', () => {
@@ -284,6 +289,7 @@ describe('WindowBindService', () => {
 
     await svc.destroySession(id);
 
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(sync.waitForStop).toHaveBeenCalled();
     expect(mockSetWindowPlacement).toHaveBeenCalledWith(hwnd, expect.objectContaining({
       showCmd: 1,
@@ -300,7 +306,7 @@ describe('WindowBindService', () => {
   });
 
   it('does not keep zero-size originalBounds', () => {
-    mockGetWindowRect.mockImplementation((targetHwnd: bigint, rect: any) => {
+    mockGetWindowRect.mockImplementation((targetHwnd: bigint, rect: Rect) => {
       if (targetHwnd === hwnd) {
         rect.left = 0; rect.top = 0; rect.right = 0; rect.bottom = 0;
         return true;
@@ -316,7 +322,7 @@ describe('WindowBindService', () => {
   });
 
   it('recovers zero-size target windows before locking', () => {
-    mockGetWindowRect.mockImplementation((targetHwnd: bigint, rect: any) => {
+    mockGetWindowRect.mockImplementation((targetHwnd: bigint, rect: Rect) => {
       const stored = windowPosStore.get(targetHwnd);
       if (stored) {
         rect.left = stored.left; rect.top = stored.top;
@@ -340,7 +346,7 @@ describe('WindowBindService', () => {
   });
 
   it('falls back to shell bounds when client bounds are suspiciously small', () => {
-    mockGetClientRect.mockImplementation((_hwnd: bigint, rect: any) => {
+    mockGetClientRect.mockImplementation((_hwnd: bigint, rect: Rect) => {
       rect.left = 0; rect.top = 0; rect.right = 500; rect.bottom = 200;
       return true;
     });
@@ -348,6 +354,7 @@ describe('WindowBindService', () => {
 
     svc.lockWindow(hwnd, 'S1', 'g1');
 
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(sync.lock).toHaveBeenCalledWith(
       hwnd,
       0x1234n,
@@ -369,7 +376,7 @@ describe('WindowBindService', () => {
   });
 
   it('does not start sync when shell bounds are invalid', () => {
-    mockGetClientRect.mockImplementation((_hwnd: bigint, rect: any) => {
+    mockGetClientRect.mockImplementation((_hwnd: bigint, rect: Rect) => {
       rect.left = 0; rect.top = 0; rect.right = 0; rect.bottom = 0;
       return true;
     });
@@ -377,6 +384,7 @@ describe('WindowBindService', () => {
 
     svc.lockWindow(hwnd, 'S1', 'g1');
 
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(sync.lock).not.toHaveBeenCalled();
   });
 
@@ -388,6 +396,7 @@ describe('WindowBindService', () => {
     const { onStartFailed } = getLockCallbacks(sync);
     onStartFailed?.();
 
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(sync.unlock).toHaveBeenCalledWith(hwnd);
     expect(svc.sessions.get(id)).toBeUndefined();
     expect(mockSetWindowPlacement).toHaveBeenCalledWith(hwnd, expect.objectContaining({
@@ -403,6 +412,7 @@ describe('WindowBindService', () => {
 
     svc.onModuleDestroy();
 
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(sync.unlock).toHaveBeenCalledWith(hwnd);
     expect(mockSetWindowPlacement).toHaveBeenCalledWith(hwnd, expect.objectContaining({
       showCmd: 1,
@@ -415,6 +425,7 @@ describe('WindowBindService', () => {
 
     svc.lockWindow(hwnd, 'S1', 'g1');
 
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(sync.lock).toHaveBeenCalledWith(
       hwnd,
       0x1234n,
@@ -441,6 +452,7 @@ describe('WindowBindService', () => {
 
     await svc.destroySession(id);
 
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(sync.waitForStop).toHaveBeenCalled();
     expect(mockSetWindowPlacement).toHaveBeenCalledWith(hwnd, expect.objectContaining({
       showCmd: 1,
@@ -449,7 +461,7 @@ describe('WindowBindService', () => {
   });
 
   it('uses original bounds when placement is invalid during restore', async () => {
-    mockGetWindowPlacement.mockImplementation((_hwnd: bigint, placement: any) => {
+    mockGetWindowPlacement.mockImplementation((_hwnd: bigint, placement: Placement) => {
       placement.length = 44;
       placement.flags = 0;
       placement.showCmd = 0;
@@ -474,6 +486,7 @@ describe('WindowBindService', () => {
 
     svc.lockWindow(hwnd, 'Chrome', 'browser');
 
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(sync.lock).toHaveBeenCalledWith(
       hwnd,
       0x1234n,
@@ -495,7 +508,7 @@ describe('WindowBindService', () => {
   });
 
   it('captures frame insets before size lock strips them', () => {
-    mockGetWindowRect.mockImplementation((targetHwnd: bigint, rect: any) => {
+    mockGetWindowRect.mockImplementation((targetHwnd: bigint, rect: Rect) => {
       if (targetHwnd === hwnd) {
         rect.left = 200; rect.top = 150; rect.right = 1400; rect.bottom = 900;
         return true;
@@ -503,7 +516,7 @@ describe('WindowBindService', () => {
       rect.left = 200; rect.top = 150; rect.right = 1400; rect.bottom = 900;
       return true;
     });
-    mockClientToScreen.mockImplementation((targetHwnd: bigint, point: any) => {
+    mockClientToScreen.mockImplementation((targetHwnd: bigint, point: Point) => {
       if (targetHwnd === hwnd) {
         point.x = 212; point.y = 180;
         return true;
@@ -511,7 +524,7 @@ describe('WindowBindService', () => {
       point.x = 110; point.y = 60;
       return true;
     });
-    mockGetClientRect.mockImplementation((targetHwnd: bigint, rect: any) => {
+    mockGetClientRect.mockImplementation((targetHwnd: bigint, rect: Rect) => {
       if (targetHwnd === hwnd) {
         rect.left = 0; rect.top = 0; rect.right = 1176; rect.bottom = 690;
         return true;
@@ -524,6 +537,7 @@ describe('WindowBindService', () => {
     const id = svc.lockWindow(hwnd, 'S1', 'g1');
 
     expect(svc.sessions.get(id)?.originalFrameInsets).toEqual({ left: 12, top: 30, right: 12, bottom: 30 });
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(sync.lock).toHaveBeenCalledWith(
       hwnd,
       0x1234n,
@@ -545,7 +559,7 @@ describe('WindowBindService', () => {
   });
 
   it('uses DWM visual insets for lock geometry when available', () => {
-    mockGetWindowRect.mockImplementation((targetHwnd: bigint, rect: any) => {
+    mockGetWindowRect.mockImplementation((targetHwnd: bigint, rect: Rect) => {
       if (targetHwnd === hwnd) {
         rect.left = 200; rect.top = 150; rect.right = 1400; rect.bottom = 900;
         return true;
@@ -553,7 +567,7 @@ describe('WindowBindService', () => {
       rect.left = 100; rect.top = 50; rect.right = 2020; rect.bottom = 1130;
       return true;
     });
-    mockClientToScreen.mockImplementation((targetHwnd: bigint, point: any) => {
+    mockClientToScreen.mockImplementation((targetHwnd: bigint, point: Point) => {
       if (targetHwnd === hwnd) {
         point.x = 212; point.y = 180;
         return true;
@@ -561,7 +575,7 @@ describe('WindowBindService', () => {
       point.x = 110; point.y = 60;
       return true;
     });
-    mockGetClientRect.mockImplementation((targetHwnd: bigint, rect: any) => {
+    mockGetClientRect.mockImplementation((targetHwnd: bigint, rect: Rect) => {
       if (targetHwnd === hwnd) {
         rect.left = 0; rect.top = 0; rect.right = 1176; rect.bottom = 690;
         return true;
@@ -569,7 +583,7 @@ describe('WindowBindService', () => {
       rect.left = 0; rect.top = 0; rect.right = 1900; rect.bottom = 1040;
       return true;
     });
-    mockDwmGetWindowAttribute.mockImplementation((targetHwnd: bigint, _attr: number, rect: any) => {
+    mockDwmGetWindowAttribute.mockImplementation((targetHwnd: bigint, _attr: number, rect: Rect) => {
       if (targetHwnd === hwnd) {
         rect.left = 208; rect.top = 158; rect.right = 1392; rect.bottom = 892;
         return 0;
@@ -581,6 +595,7 @@ describe('WindowBindService', () => {
     const id = svc.lockWindow(hwnd, 'S1', 'g1');
 
     expect(svc.sessions.get(id)?.originalFrameInsets).toEqual({ left: 12, top: 30, right: 12, bottom: 30 });
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(sync.lock).toHaveBeenCalledWith(
       hwnd,
       0x1234n,
@@ -602,7 +617,7 @@ describe('WindowBindService', () => {
   });
 
   it('falls back to client frame insets when DWM visual bounds are invalid', () => {
-    mockGetWindowRect.mockImplementation((targetHwnd: bigint, rect: any) => {
+    mockGetWindowRect.mockImplementation((targetHwnd: bigint, rect: Rect) => {
       if (targetHwnd === hwnd) {
         rect.left = 200; rect.top = 150; rect.right = 1400; rect.bottom = 900;
         return true;
@@ -610,7 +625,7 @@ describe('WindowBindService', () => {
       rect.left = 100; rect.top = 50; rect.right = 2020; rect.bottom = 1130;
       return true;
     });
-    mockClientToScreen.mockImplementation((targetHwnd: bigint, point: any) => {
+    mockClientToScreen.mockImplementation((targetHwnd: bigint, point: Point) => {
       if (targetHwnd === hwnd) {
         point.x = 212; point.y = 180;
         return true;
@@ -618,7 +633,7 @@ describe('WindowBindService', () => {
       point.x = 110; point.y = 60;
       return true;
     });
-    mockGetClientRect.mockImplementation((targetHwnd: bigint, rect: any) => {
+    mockGetClientRect.mockImplementation((targetHwnd: bigint, rect: Rect) => {
       if (targetHwnd === hwnd) {
         rect.left = 0; rect.top = 0; rect.right = 1176; rect.bottom = 690;
         return true;
@@ -626,7 +641,7 @@ describe('WindowBindService', () => {
       rect.left = 0; rect.top = 0; rect.right = 1900; rect.bottom = 1040;
       return true;
     });
-    mockDwmGetWindowAttribute.mockImplementation((targetHwnd: bigint, _attr: number, rect: any) => {
+    mockDwmGetWindowAttribute.mockImplementation((targetHwnd: bigint, _attr: number, rect: Rect) => {
       if (targetHwnd === hwnd) {
         rect.left = 0; rect.top = 0; rect.right = 0; rect.bottom = 0;
         return 0;
@@ -637,6 +652,7 @@ describe('WindowBindService', () => {
 
     svc.lockWindow(hwnd, 'S1', 'g1');
 
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(sync.lock).toHaveBeenCalledWith(
       hwnd,
       0x1234n,
@@ -672,6 +688,6 @@ describe('WindowBindService', () => {
   it('onModuleDestroy clears health timer', () => {
     svc.setControlWindow(makeShellWin());
     svc.lockWindow(hwnd, 'S1', 'g1');
-    expect(() => svc.onModuleDestroy()).not.toThrow();
+    expect(() => { svc.onModuleDestroy(); }).not.toThrow();
   });
 });

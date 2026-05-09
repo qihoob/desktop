@@ -13,8 +13,8 @@ type Resolve = (res: RpcResponse) => void;
 export abstract class PythonResidentService implements OnModuleDestroy {
   protected abstract readonly scriptName: string;
 
-  protected handleMessage(_message: RpcResponse): void {
-    // subclasses may consume out-of-band notifications here
+  protected handleMessage(message: RpcResponse): void {
+    void message; // subclasses may consume out-of-band notifications here
   }
 
   private proc: ChildProcess | null = null;
@@ -25,19 +25,38 @@ export abstract class PythonResidentService implements OnModuleDestroy {
   private _pythonExe: string | null = null;
   private _scriptPath: string | null = null;
 
+  // Engine status from Python's ready signal
+  private engineReady = false;
+  private engineError: string | null = null;
+  private readyResolve: (() => void) | null = null;
+
+  // Circuit breaker: a script that crashes within QUICK_FAIL_MS of spawn is
+  // assumed broken (e.g. missing model files). After QUICK_FAIL_LIMIT such
+  // crashes the service is disabled for COOLDOWN_MS so callers fail fast
+  // instead of paying ~200ms-per-call to spawn a doomed Python process.
+  private static readonly QUICK_FAIL_MS = 3000;
+  private static readonly QUICK_FAIL_LIMIT = 2;
+  private static readonly COOLDOWN_MS = 60_000;
+  private startedAt = 0;
+  private quickFailCount = 0;
+  private disabledUntil = 0;
+
   protected get pythonExe(): string {
     if (!this._pythonExe) {
       if (existsSync(EMBEDDED_PYTHON_EXE)) {
         this._pythonExe = EMBEDDED_PYTHON_EXE;
       } else {
         const envExe = process.env['PYTHON_EXEC'];
+        const localAppData = process.env['LOCALAPPDATA'] ?? '';
         const candidates = envExe
           ? [envExe]
           : [
-              'C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python312\\python.exe',
-              'C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe',
+              `${localAppData}\\Programs\\Python\\Python312\\python.exe`,
+              `${localAppData}\\Programs\\Python\\Python311\\python.exe`,
+              `${localAppData}\\Programs\\Python\\Python310\\python.exe`,
               'C:\\Python312\\python.exe',
               'C:\\Python311\\python.exe',
+              'C:\\Python310\\python.exe',
             ];
         this._pythonExe = candidates.find((p) => existsSync(p)) ?? 'python';
       }
@@ -75,6 +94,9 @@ export abstract class PythonResidentService implements OnModuleDestroy {
     // Pass the script via cwd + bare filename (instead of an absolute argv path)
     // because Electron Main's spawn drops Chinese segments from the path
     // when combined with `-X utf8` on Windows. PYTHONUTF8 in env replaces -X utf8.
+    this.startedAt = Date.now();
+    this.engineReady = false;
+    this.engineError = null;
     this.proc = spawn(this.pythonExe, [this.scriptName], {
       stdio: ['pipe', 'pipe', 'pipe'],
       cwd: dirname(this.scriptPath),
@@ -82,7 +104,11 @@ export abstract class PythonResidentService implements OnModuleDestroy {
       windowsHide: true,
     });
 
-    this.proc.stdout!.on('data', (chunk: Buffer) => {
+    // Prevent "write after EOF" EPIPE from becoming an uncaughtException when
+    // the process exits while a write is in flight.
+    (this.proc.stdin as NodeJS.WritableStream).on('error', () => {});
+
+    (this.proc.stdout as NodeJS.ReadableStream).on('data', (chunk: Buffer) => {
       this.buf += chunk.toString('utf8');
       let nl: number;
       while ((nl = this.buf.indexOf('\n')) !== -1) {
@@ -91,24 +117,51 @@ export abstract class PythonResidentService implements OnModuleDestroy {
         if (!line) continue;
         try {
           const res = JSON.parse(line) as RpcResponse;
+          // Handle the ready signal from Python (first message after spawn)
+          if ((res as Record<string, unknown>).ready === true) {
+            this.engineReady = true;
+            this.engineError = typeof (res as Record<string, unknown>).error === 'string'
+              ? (res as Record<string, unknown>).error as string
+              : null;
+            if (this.engineError) {
+              // eslint-disable-next-line no-console
+              console.warn(`[${this.scriptName}] engine loaded with error: ${this.engineError}`);
+            }
+            this.readyResolve?.();
+            this.readyResolve = null;
+            continue;
+          }
           this.handleMessage(res);
           if (typeof res.id === 'number') {
             this.pending.get(res.id)?.(res);
             this.pending.delete(res.id);
           }
-        } catch { /* ignore malformed */ }
+        } catch { console.warn(`[${this.scriptName}] JSON parse failed on line: ${line.slice(0, 120)}`); } // eslint-disable-line no-console
       }
     });
 
-    this.proc.stderr!.on('data', (chunk: Buffer) => {
+    (this.proc.stderr as NodeJS.ReadableStream).on('data', (chunk: Buffer) => {
       // eslint-disable-next-line no-console
       console.error(`[${this.scriptName}] stderr:`, chunk.toString('utf8').trim());
     });
 
     this.proc.on('exit', (code) => {
+      const ranFor = Date.now() - this.startedAt;
       // eslint-disable-next-line no-console
-      console.warn(`[${this.scriptName}] exited with code`, code);
+      console.warn(`[${this.scriptName}] exited with code`, code, `after ${String(ranFor)}ms`);
       this.proc = null;
+      this.engineReady = false;
+      if (code !== 0 && ranFor < PythonResidentService.QUICK_FAIL_MS) {
+        this.quickFailCount += 1;
+        if (this.quickFailCount >= PythonResidentService.QUICK_FAIL_LIMIT) {
+          this.disabledUntil = Date.now() + PythonResidentService.COOLDOWN_MS;
+          // eslint-disable-next-line no-console
+          console.error(`[${this.scriptName}] disabled for ${String(PythonResidentService.COOLDOWN_MS / 1000)}s after ${String(this.quickFailCount)} quick crashes`);
+          this.quickFailCount = 0;
+        }
+      } else {
+        this.quickFailCount = 0;
+      }
       for (const resolve of this.pending.values()) {
         resolve({ id: -1, error: 'process exited' });
       }
@@ -116,9 +169,39 @@ export abstract class PythonResidentService implements OnModuleDestroy {
     });
   }
 
-  call<T extends RpcResponse>(req: Omit<RpcRequest, 'id'>): Promise<T> {
+  /** Start the Python process and wait for its ready signal (up to 60s for model download). */
+  async warmup(): Promise<void> {
+    if (this.engineReady) return;
     if (!this.proc) this.start();
-    const proc = this.proc!;
+    if (this.engineReady) return;
+    // Wait for the ready signal
+    await new Promise<void>((resolve) => {
+      this.readyResolve = resolve;
+      // Safety timeout: if Python never sends ready, resolve anyway after 60s
+      setTimeout(() => {
+        if (this.readyResolve) {
+          this.readyResolve = null;
+          resolve();
+        }
+      }, 60_000);
+    });
+  }
+
+  get isReady(): boolean {
+    return this.engineReady && !this.engineError;
+  }
+
+  call<T extends RpcResponse>(req: Omit<RpcRequest, 'id'>): Promise<T> {
+    if (this.disabledUntil > Date.now()) {
+      const remaining = Math.ceil((this.disabledUntil - Date.now()) / 1000);
+      return Promise.reject(new Error(`${this.scriptName} disabled (cooldown ${String(remaining)}s)`));
+    }
+    // If engine reports not-ok from ready signal, fail fast without spawning
+    if (this.engineError && !this.engineReady) {
+      return Promise.reject(new Error(`${this.scriptName}: ${this.engineError}`));
+    }
+    if (!this.proc) this.start();
+    const proc = this.proc as ChildProcess;
     const id = this.nextId++;
     return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -128,10 +211,11 @@ export abstract class PythonResidentService implements OnModuleDestroy {
 
       this.pending.set(id, (res) => {
         clearTimeout(timer);
+        if (typeof res.error !== 'string') this.quickFailCount = 0;
         resolve(res as T);
       });
 
-      proc.stdin!.write(JSON.stringify({ ...req, id }) + '\n');
+      (proc.stdin as NodeJS.WritableStream).write(JSON.stringify({ ...req, id }) + '\n');
     });
   }
 

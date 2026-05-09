@@ -1,3 +1,6 @@
 platform: douyin
 version: 1.0.0
-states: {}
+states:
+  main:
+    name: main
+    display: 主界面

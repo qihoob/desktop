@@ -1,8 +1,9 @@
 import { join } from 'path';
 
-// resourcesPath contains 'node_modules' in dev (Electron's own resources dir); absent in packaged builds
-const _isPackaged = process.resourcesPath != null && !process.resourcesPath.includes('node_modules');
-const _resourcesBase = _isPackaged ? process.resourcesPath! : join(process.cwd(), 'resources');
+// In dev, resourcesPath contains 'node_modules' (Electron's own resources dir); absent in packaged builds.
+// process.resourcesPath is undefined in Node.js / vitest — treat as dev in that case.
+const _isPackaged = Boolean(process.resourcesPath) && !process.resourcesPath.includes('node_modules');
+const _resourcesBase = _isPackaged ? process.resourcesPath : join(process.cwd(), 'resources');
 
 export const GROUPS_DIR = _isPackaged
   ? join(_resourcesBase, 'groups')

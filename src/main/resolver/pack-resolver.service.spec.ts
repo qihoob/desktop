@@ -7,7 +7,7 @@ const { mockExistsSync, mockReaddirSync, mockReadFileSync } = vi.hoisted(() => (
 }));
 
 vi.mock('fs', () => ({ existsSync: mockExistsSync, readdirSync: mockReaddirSync, readFileSync: mockReadFileSync }));
-vi.mock('js-yaml', () => ({ load: vi.fn((s: string) => JSON.parse(s)) }));
+vi.mock('js-yaml', () => ({ load: vi.fn((s: string): unknown => JSON.parse(s) as unknown) }));
 
 import { PackResolverService } from './pack-resolver.service';
 

@@ -25,6 +25,10 @@ body.recorder-overlay-body {
   background: transparent;
 }
 
+body.draw-frame-body {
+  background: transparent;
+}
+
 /* ===== Shell layout ===== */
 .shell {
   width: 100%;
@@ -658,12 +662,13 @@ body.recorder-overlay-body {
   width: 100%;
   height: 100%;
   padding: 8px;
+  position: relative;
 }
 .recorder-overlay-card {
   width: 100%;
   height: 100%;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   padding: 10px 12px;
   border-radius: 12px;
@@ -707,8 +712,21 @@ body.recorder-overlay-body {
 }
 .recorder-overlay-actions {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.recorder-overlay-steps {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #9AA1B4;
+  line-height: 1.6;
+}
+.recorder-overlay-step {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .studio-tabs.ant-tabs {
   height: 100%;

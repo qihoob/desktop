@@ -15,11 +15,9 @@ export class PaddleResidentService extends PythonResidentService {
   async recognize(req: OcrRequest): Promise<OcrResult> {
     const res = await this.call<PaddleResponse>({ image_b64: req.image_b64 });
     if (res.error) throw new Error(`PaddleOCR error: ${res.error}`);
-    const boxes: OcrBox[] = (res.results ?? []).map((r) => ({
-      text: r.text,
-      confidence: r.confidence,
-      box: r.box,
-    }));
+    const boxes: OcrBox[] = res.results
+      .filter((r) => r.text.length > 0)
+      .map((r) => ({ text: r.text, confidence: r.confidence, box: r.box }));
     return { boxes, engine: 'paddle' };
   }
 }

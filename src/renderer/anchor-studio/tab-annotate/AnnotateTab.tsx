@@ -28,7 +28,6 @@ export function AnnotateTab(): React.ReactElement {
   const screenshotB64 = useStudioStore((state) => state.screenshotB64);
   const screenshotSize = useStudioStore((state) => state.screenshotSize);
   const activeState = useStudioStore((state) => state.activeState);
-  const states = useStudioStore((state) => state.states);
   const activeGroupId = useStudioStore((state) => state.activeGroupId);
   const setActiveState = useStudioStore((state) => state.setActiveState);
   const setScreenshot = useStudioStore((state) => state.setScreenshot);
@@ -51,11 +50,11 @@ export function AnnotateTab(): React.ReactElement {
 
   const takeScreenshot = async () => {
     const sessionId = selectedSession ?? await loadSessions();
-    if (!sessionId) { void message.warning('请先选择 Session'); return; }
+    if (!sessionId) { void message.warning('请先选择会话'); return; }
     try {
       const b64 = await takeStudioScreenshot(sessionId);
       const img = new Image();
-      img.onload = () => setScreenshot(b64, img.naturalWidth, img.naturalHeight);
+      img.onload = () => { setScreenshot(b64, img.naturalWidth, img.naturalHeight); };
       img.onerror = () => { void message.error('图片加载失败'); };
       img.src = `data:image/png;base64,${b64}`;
     } catch (e) {
@@ -63,13 +62,14 @@ export function AnnotateTab(): React.ReactElement {
     }
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void loadSessions(); }, [activeGroupId]);
 
   useEffect(() => {
     const unsubscribe = window.electronAPI.on('sessions:update', (updated) => {
       const list = updated as Array<{ sessionId: string; label: string }>;
       setSessions(list);
-      setSelectedSessionId((prev) => getNextSelectedSessionId(list, prev));
+      setSelectedSession((prev) => getNextSelectedSessionId(list, prev));
     });
     return unsubscribe;
   }, []);
@@ -80,7 +80,7 @@ export function AnnotateTab(): React.ReactElement {
     try {
       const candidates = await window.electronAPI.invoke('as:auto-detect', screenshotB64) as OcrCandidate[];
       setOcrCandidates(candidates);
-      void message.success(`检测到 ${candidates.length} 个候选锚点`);
+      void message.success(`检测到 ${String(candidates.length)} 个候选锚点`);
     } catch {
       void message.error('OCR 自动检测失败');
     } finally {
@@ -89,7 +89,7 @@ export function AnnotateTab(): React.ReactElement {
   };
 
   const acceptCandidate = (c: OcrCandidate) => {
-    const id = `text_${c.text.replace(/\s+/g, '_').slice(0, 12)}_${Date.now()}`;
+    const id = `text_${c.text.replace(/\s+/g, '_').slice(0, 12)}_${String(Date.now())}`;
     const [x, y, w, h] = c.box;
     addAnchor({ id, type: 'Area', rect: { x, y, w, h }, verifyText: c.text });
     setOcrCandidates((prev) => prev.filter((p) => p !== c));
@@ -119,16 +119,16 @@ export function AnnotateTab(): React.ReactElement {
         borderBottom: `1px solid ${COLOR.borderDefault}`, flexShrink: 0,
       }}>
         <Select
-          placeholder="Session"
+          placeholder="选择会话"
           value={selectedSession}
           onChange={setSelectedSession}
           options={sessions.map((s) => ({ value: s.sessionId, label: s.label }))}
           style={{ width: 160 }}
           size="small"
         />
-        <Button size="small" icon={<CameraOutlined />} onClick={takeScreenshot}>截图</Button>
+        <Button size="small" icon={<CameraOutlined />} onClick={() => { void takeScreenshot(); }}>截图</Button>
         <Badge count={ocrCandidates.length} size="small">
-          <Button size="small" icon={<ScanOutlined />} onClick={handleAutoDetect} loading={autoDetecting}>
+          <Button size="small" icon={<ScanOutlined />} onClick={() => { void handleAutoDetect(); }} loading={autoDetecting}>
             自动检测
           </Button>
         </Badge>
@@ -144,7 +144,7 @@ export function AnnotateTab(): React.ReactElement {
         <Segmented
           size="small"
           value={zoom}
-          onChange={(v) => setZoom(v as number)}
+          onChange={(v) => { setZoom(v); }}
           options={ZOOM_OPTIONS}
         />
 
@@ -157,10 +157,10 @@ export function AnnotateTab(): React.ReactElement {
         <div style={{ flex: 1 }} />
         <Space>
           <Tooltip title="导出 coord-map.yml + states.yml">
-            <Button size="small" icon={<ExportOutlined />} onClick={handleExport}>导出</Button>
+            <Button size="small" icon={<ExportOutlined />} onClick={() => { void handleExport(); }}>导出</Button>
           </Tooltip>
           <Tooltip title="推送至业务后台审核">
-            <Button size="small" type="primary" icon={<CloudUploadOutlined />} onClick={handlePushReview}>
+            <Button size="small" type="primary" icon={<CloudUploadOutlined />} onClick={() => { void handlePushReview(); }}>
               推送审核
             </Button>
           </Tooltip>
@@ -173,7 +173,7 @@ export function AnnotateTab(): React.ReactElement {
         <div style={{ width: 220, flexShrink: 0, borderRight: `1px solid ${COLOR.borderDefault}`, display: 'flex', flexDirection: 'column' }}>
           <Segmented
             value={sideMode}
-            onChange={(v) => setSideMode(v as SideMode)}
+            onChange={(v) => { setSideMode(v as SideMode); }}
             options={[{ value: 'anchors', label: '锚点' }, { value: 'states', label: '状态字典' }]}
             style={{ margin: 8 }}
             size="small"

@@ -13,9 +13,9 @@ const { MockWebSocket, getInstance } = vi.hoisted(() => {
       this.readyState = MockWebSocket.CLOSED;
       this.emit('close');
     });
-    constructor(_url: string, _opts?: unknown) { current = this; }
+    constructor(_url: string, _opts?: unknown) { current = this; } // eslint-disable-line @typescript-eslint/no-this-alias, @typescript-eslint/no-unused-vars
     on(event: string, cb: (...a: unknown[]) => void) { (this.listeners[event] ??= []).push(cb); }
-    emit(event: string, ...args: unknown[]) { (this.listeners[event] ?? []).forEach((cb) => cb(...args)); }
+    emit(event: string, ...args: unknown[]) { (this.listeners[event] ?? []).forEach((cb) => { cb(...args); }); }
   }
 
   return { MockWebSocket, getInstance: () => current };
@@ -39,7 +39,7 @@ describe('WssClientService', () => {
   });
 
   it('send does nothing when not connected', () => {
-    expect(() => svc.send({ type: 'heartbeat' })).not.toThrow();
+    expect(() => { svc.send({ type: 'heartbeat' }); }).not.toThrow();
   });
 
   it('send serialises message when OPEN', () => {
@@ -82,7 +82,7 @@ describe('WssClientService', () => {
     svc.connect('ws://localhost', 'tok');
     const handler = vi.fn();
     svc.onMessage(handler);
-    expect(() => getInstance().emit('message', 'not json')).not.toThrow();
+    expect(() => { getInstance().emit('message', 'not json'); }).not.toThrow();
     expect(handler).not.toHaveBeenCalled();
   });
 
@@ -129,7 +129,7 @@ describe('WssClientService', () => {
   });
 
   it('reconnects after close with 3s base delay', () => {
-    const constructorSpy = vi.spyOn(MockWebSocket.prototype, 'constructor' as any);
+    vi.spyOn(MockWebSocket.prototype, 'constructor' as any); // eslint-disable-line @typescript-eslint/no-explicit-any
     svc.connect('ws://localhost', 'tok');
     const first = getInstance();
     first.readyState = MockWebSocket.CLOSED;

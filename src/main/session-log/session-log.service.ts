@@ -8,7 +8,9 @@ export type LogEvent =
   | { ts: number; type: 'pack_started'; packId: string; packName: string; sessionLabel: string; groupId: string }
   | { ts: number; type: 'atom_started'; atomId: string; atomName: string; sessionLabel: string; groupId: string }
   | { ts: number; type: 'atom_selected'; atomId: string; scenarioId: string; scenarioName: string; score: number }
-  | { ts: number; type: 'step_done'; stepId: string; stepType: string; stepLabel?: string }
+  | { ts: number; type: 'step_started'; stepId?: string; stepType?: string; stepLabel?: string; detail?: string }
+  | { ts: number; type: 'step_done'; stepId?: string; stepType?: string; stepLabel?: string; detail?: string }
+  | { ts: number; type: 'step_error'; stepId?: string; stepType?: string; stepLabel?: string; detail?: string; error?: string }
   | { ts: number; type: 'pack_done'; packId: string }
   | { ts: number; type: 'atom_done'; atomId: string; scenarioId: string; scenarioName: string }
   | { ts: number; type: 'pack_error'; packId: string; error: string }

@@ -1,22 +1,14 @@
-import type {
-  AtomDef,
-  AtomScenarioDef,
-  AtomSubtype,
-  PackDef,
-  PackStep,
-  ScenarioFingerprint,
-  StepCondition,
-  StepConditionExpect,
-  StepRegion,
-  StepType,
-} from '@shared/anchor-studio-schema';
-
 export type {
   AtomDef,
   AtomScenarioDef,
   AtomSubtype,
+  MonitorConfig,
+  NormalizationConfig,
   PackDef,
+  PackSegment,
+  PackSegmentType,
   PackStep,
+  RegionSignal,
   ScenarioFingerprint,
   StepCondition,
   StepConditionExpect,
@@ -45,6 +37,10 @@ export interface AnchorDef {
   x?: number;
   y?: number;
   verifyText?: string;
+  ocrOffset?: [number, number];
+  imageTemplateB64?: string;
+  /** Path to the PNG template file on disk (preferred over imageTemplateB64 for new recordings). */
+  templateFile?: string;
   // Rect-based (Area / Input / DynamicText / List / Stateful)
   rect?: Rect;
   // List
@@ -110,7 +106,7 @@ export type CanvasMode = 'idle' | 'placing-point' | 'drawing-rect';
 
 export type ActiveTab = 'annotate' | 'pack';
 
-export type StudioTabKey = 'installed-packs' | 'recording-workbench' | 'atom-library' | 'legacy-annotate';
+export type StudioTabKey = 'installed-packs' | 'recording-workbench' | 'legacy-annotate';
 
 export interface OcrCandidate { text: string; box: [number, number, number, number]; }
 

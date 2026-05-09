@@ -23,14 +23,18 @@ import {
   GetWindowPlacement,
   SetWindowPlacement,
   DwmGetWindowAttribute,
-  WINDOWPLACEMENT,
   DWMWA_EXTENDED_FRAME_BOUNDS,
   SW_HIDE,
   SW_SHOWNOACTIVATE,
   SW_RESTORE,
   SWP_NOACTIVATE,
   SWP_NOZORDER,
+  SWP_NOSENDCHANGING,
   SWP_SHOWWINDOW,
+  SWP_NOMOVE,
+  SWP_NOSIZE,
+  SetWindowLongPtrW,
+  GWLP_HWNDPARENT,
 } from '../../toolkit/window-finder/win32-bindings';
 
 
@@ -65,7 +69,7 @@ function boundsArea(bounds: Bounds): number {
   return Math.max(0, bounds.width) * Math.max(0, bounds.height);
 }
 
-function makePlacementBuffer() {
+function makePlacementBuffer(): { length: number; flags: number; showCmd: number; ptMinPosition: { x: number; y: number }; ptMaxPosition: { x: number; y: number }; rcNormalPosition: { left: number; top: number; right: number; bottom: number } } {
   return {
     length: 44,
     flags: 0,
@@ -86,6 +90,7 @@ export class WindowBindService implements OnModuleDestroy {
   private sessionLostCallbacks: Array<(sessionId: string) => void> = [];
   private readonly reportedLost = new Set<string>();
   private dragDetector: DragLockDetector | null = null;
+  overlayActive = false;
 
   constructor(
     private readonly finder: WindowFinderService,
@@ -118,10 +123,10 @@ export class WindowBindService implements OnModuleDestroy {
         if (bounds.width > 0 && bounds.height > 0) {
           originalBounds = bounds;
           // eslint-disable-next-line no-console
-          console.log(`[lockWindow] saved originalBounds x=${originalBounds.x} y=${originalBounds.y} w=${originalBounds.width} h=${originalBounds.height}`);
+          console.log(`[lockWindow] saved originalBounds x=${String(originalBounds.x)} y=${String(originalBounds.y)} w=${String(originalBounds.width)} h=${String(originalBounds.height)}`);
         } else {
           // eslint-disable-next-line no-console
-          console.warn(`[lockWindow] ignore zero-size originalBounds hwnd=0x${hwnd.toString(16)} rect=${rect.left},${rect.top}-${rect.right},${rect.bottom}`);
+          console.warn(`[lockWindow] ignore zero-size originalBounds hwnd=0x${hwnd.toString(16)} rect=${String(rect.left)},${String(rect.top)}-${String(rect.right)},${String(rect.bottom)}`);
           shouldRecoverZeroSize = true;
         }
       }
@@ -162,6 +167,13 @@ export class WindowBindService implements OnModuleDestroy {
     }
 
     const active = this.sessions.getActive();
+    // Already active: just refresh the timestamp. Re-entering doShow would
+    // call windowSync.lock() a second time which can race with the existing
+    // sync worker and visibly break the lock.
+    if (active?.sessionId === sessionId) {
+      this.sessions.update(sessionId, { lastActiveAt: Date.now() });
+      return;
+    }
     if (active && active.sessionId !== sessionId) {
       // eslint-disable-next-line no-console
       console.log(`[setActiveSession] hiding prev=${active.sessionId.slice(0, 8)}`);
@@ -171,7 +183,8 @@ export class WindowBindService implements OnModuleDestroy {
     this.sessions.update(sessionId, { state: 'active', lastActiveAt: Date.now() });
     // eslint-disable-next-line no-console
     console.log(`[setActiveSession] ▶ showing session=${sessionId.slice(0, 8)} hwnd=0x${target.hwnd.toString(16)}`);
-    this.doShow(this.sessions.get(sessionId)!);
+    const refreshed = this.sessions.get(sessionId);
+    if (refreshed) this.doShow(refreshed);
   }
 
   async destroySession(sessionId: string): Promise<void> {
@@ -193,6 +206,7 @@ export class WindowBindService implements OnModuleDestroy {
 
   // ── Drag-lock ──────────────────────────────────────────────────────────────
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   startDragLock(_shellHwnd: Buffer, _onNewSession: (sessionId: string) => void): void {
     this.dragDetector?.stop();
     this.dragDetector = null;
@@ -200,17 +214,69 @@ export class WindowBindService implements OnModuleDestroy {
 
   // ── Modal / minimize visibility control ────────────────────────────────────
 
-  /** Hide the active locked window so overlay UIs (modals, contact book) are visible above it. */
+  /**
+   * Bring shell (+Settings/Studio) above the locked WeChat window.
+   *
+   * WeChat is an owned window (GWLP_HWNDPARENT → shell), so Windows forces it
+   * above the shell. We clear the owner so WeChat doesn't auto-rise with the
+   * shell, then move the shell to top. The shell already has focus when this is
+   * called from the focus handler.
+   */
   hideActiveForOverlay(): void {
+    this.overlayActive = true;
     const active = this.sessions.getActive();
-    if (active) this.parkWindow(active, false);
+    if (!active?.hwnd || !this.shellWin || this.shellWin.isDestroyed() || !SetWindowLongPtrW) return;
+    // Clear owner so WeChat doesn't rise when shell comes to front.
+    SetWindowLongPtrW(active.hwnd, GWLP_HWNDPARENT, 0);
+    // Bring shell to top via Electron (avoids koffi bigint→void* conversion).
+    this.shellWin.moveTop();
   }
 
-  /** Restore the active locked window after an overlay is dismissed. */
+  /**
+   * Let WeChat rise back above the shell. Re-establish the owner relationship
+   * and bring WeChat to the top of the z-order — as an owned window, it then
+   * stays above the shell naturally.
+   */
   restoreAfterOverlay(): void {
+    this.overlayActive = false;
     const active = this.sessions.getActive();
-    if (!active?.hwnd) return;
-    this.doShow(active);
+    if (!active?.hwnd || !this.shellWin || this.shellWin.isDestroyed()) return;
+    if (!SetWindowLongPtrW) return;
+    // Re-establish owner so WeChat stays above the shell.
+    const buf = this.shellWin.getNativeWindowHandle();
+    const shellHwnd = buf.readBigUInt64LE(0);
+    SetWindowLongPtrW(active.hwnd, GWLP_HWNDPARENT, shellHwnd);
+    // Only raise WeChat in z-order when the shell is actually visible.
+    // If shell is hidden (e.g. during recording), calling SetWindowPos(HWND_TOP)
+    // makes WeChat an owned window of a hidden owner, which can cause Windows to
+    // cascade-minimize WeChat — violating "保持锁定窗口的一丝不动".
+    if (SetWindowPos && this.shellWin.isVisible()) {
+      SetWindowPos(active.hwnd, 0, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+  }
+
+  /**
+   * Hide every locked target window — used when the shell minimizes so the
+   * locked window(s) disappear together with their host. Without this, WeChat
+   * stays visible after shell minimize whenever its owner relationship has
+   * been cleared by a focus/overlay swap.
+   */
+  hideLockedForShellMinimize(): void {
+    if (!ShowWindow) return;
+    for (const s of this.sessions.getAll()) {
+      if (s.hwnd) ShowWindow(s.hwnd, SW_HIDE);
+    }
+  }
+
+  /**
+   * Re-show every locked target window after the shell is restored so they
+   * appear together with their host.
+   */
+  showLockedForShellRestore(): void {
+    if (!ShowWindow) return;
+    for (const s of this.sessions.getAll()) {
+      if (s.hwnd) ShowWindow(s.hwnd, SW_SHOWNOACTIVATE);
+    }
   }
 
   // ── Auto-discovery ─────────────────────────────────────────────────────────
@@ -250,22 +316,25 @@ export class WindowBindService implements OnModuleDestroy {
     if (this.reportedLost.has(sessionId)) return;
     this.reportedLost.add(sessionId);
     this.sessions.update(sessionId, { state: 'lost', hwnd: null });
-    this.sessionLostCallbacks.forEach((cb) => cb(sessionId));
+    this.sessionLostCallbacks.forEach((cb) => { cb(sessionId); });
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
   private doShow(s: DesktopSession): void {
     if (!s.hwnd) return;
-    // Chromium windows that go SW_HIDE → SW_SHOWNOACTIVATE without a
-    // restore minimize on the next deactivation. SW_RESTORE any hidden
-    // window (not just iconic) to fully re-establish its visible state.
+    // Only call ShowWindow when the window is actually minimized or hidden.
+    // Calling SW_SHOWNOACTIVATE on an already-visible locked window causes a
+    // visual flash / unexpected foreground raise — "保持锁定窗口的一丝不动".
     const iconic = IsIconic ? (IsIconic(s.hwnd) as boolean) : false;
     const visible = IsWindowVisible ? (IsWindowVisible(s.hwnd) as boolean) : true;
-    if ((iconic || !visible) && ShowWindow) ShowWindow(s.hwnd, SW_RESTORE);
-    const showOk = ShowWindow ? (ShowWindow(s.hwnd, SW_SHOWNOACTIVATE) as boolean) : null;
+    let showOk: boolean | null = null;
+    if (iconic || !visible) {
+      if (ShowWindow) ShowWindow(s.hwnd, SW_RESTORE);
+      showOk = ShowWindow ? (ShowWindow(s.hwnd, SW_SHOWNOACTIVATE) as boolean) : null;
+    }
     // eslint-disable-next-line no-console
-    console.log(`[doShow] hwnd=0x${s.hwnd.toString(16)} iconic=${iconic} visible=${visible} ShowWindow=${showOk}`);
+    console.log(`[doShow] hwnd=0x${s.hwnd.toString(16)} iconic=${String(iconic)} visible=${String(visible)} ShowWindow=${showOk === null ? 'skip/null' : String(showOk)}`);
     if (!this.shellWin || this.shellWin.isDestroyed()) {
       // eslint-disable-next-line no-console
       console.warn('[doShow] ✗ shellWin destroyed, skip windowSync.lock');
@@ -284,7 +353,7 @@ export class WindowBindService implements OnModuleDestroy {
     const frameInsets = this.getLockFrameInsets(s.hwnd);
     if (!this.hasUsableLockArea(shellBounds, xOffset, yOffset, bottomReserve)) {
       // eslint-disable-next-line no-console
-      console.warn(`[doShow] ✗ invalid shell bounds ${shellBounds.x},${shellBounds.y} ${shellBounds.width}x${shellBounds.height}; skip windowSync.lock`);
+      console.warn(`[doShow] ✗ invalid shell bounds ${String(shellBounds.x)},${String(shellBounds.y)} ${String(shellBounds.width)}x${String(shellBounds.height)}; skip windowSync.lock`);
       return;
     }
     // Sync resize before handing off to the async worker — otherwise
@@ -308,8 +377,8 @@ export class WindowBindService implements OnModuleDestroy {
       frameInsets.right,
       frameInsets.bottom,
       true, // always bind owner — prevents Chromium popup windows from minimizing on deactivation
-      () => this.fireSessionLost(sessionId),
-      () => this.rollbackFailedLock(sessionId),
+      () => { this.fireSessionLost(sessionId); },
+      () => { this.rollbackFailedLock(sessionId); },
     );
   }
 
@@ -324,9 +393,9 @@ export class WindowBindService implements OnModuleDestroy {
     const w = clientW + frameInsets.left + frameInsets.right;
     const h = clientH + frameInsets.top + frameInsets.bottom;
     // eslint-disable-next-line no-console
-    console.log(`[resizeChild] client=${clientX},${clientY} ${clientW}x${clientH} insets=${frameInsets.left},${frameInsets.top},${frameInsets.right},${frameInsets.bottom} → child @ (${nx},${ny}) ${w}x${h}`);
+    console.log(`[resizeChild] client=${String(clientX)},${String(clientY)} ${String(clientW)}x${String(clientH)} insets=${String(frameInsets.left)},${String(frameInsets.top)},${String(frameInsets.right)},${String(frameInsets.bottom)} → child @ (${String(nx)},${String(ny)}) ${String(w)}x${String(h)}`);
     if (clientW <= 0 || clientH <= 0 || w <= 0 || h <= 0) return null;
-    SetWindowPos(childHwnd, null, nx, ny, w, h, SWP_NOACTIVATE | SWP_NOZORDER);
+    SetWindowPos(childHwnd, null, nx, ny, w, h, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSENDCHANGING);
 
     const actualRect = { left: 0, top: 0, right: 0, bottom: 0 };
     if (!GetWindowRect || !(GetWindowRect(childHwnd, actualRect) as boolean)) {
@@ -351,7 +420,7 @@ export class WindowBindService implements OnModuleDestroy {
     // Chromium sometimes rejects the first SetWindowPos during its async
     // layout pass — retry once with the desired size.
     if (actualW < w || actualH < h) {
-      SetWindowPos(childHwnd, null, cx, cy, w, h, SWP_NOACTIVATE | SWP_NOZORDER);
+      SetWindowPos(childHwnd, null, cx, cy, w, h, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSENDCHANGING);
       if (GetWindowRect(childHwnd, actualRect) as boolean) {
         return {
           x: actualRect.left, y: actualRect.top,
@@ -360,7 +429,7 @@ export class WindowBindService implements OnModuleDestroy {
       }
     }
     if (cx !== nx || cy !== ny) {
-      SetWindowPos(childHwnd, null, cx, cy, actualW, actualH, SWP_NOACTIVATE | SWP_NOZORDER);
+      SetWindowPos(childHwnd, null, cx, cy, actualW, actualH, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSENDCHANGING);
     }
     return { x: cx, y: cy, width: actualW, height: actualH };
   }
@@ -427,7 +496,7 @@ export class WindowBindService implements OnModuleDestroy {
   private captureWindowPlacement(hwnd: bigint): WindowPlacementSnapshot | null {
     if (!GetWindowPlacement) return null;
     const placement = makePlacementBuffer();
-    if (!(GetWindowPlacement(hwnd, placement as unknown as typeof WINDOWPLACEMENT) as boolean)) return null;
+    if (!(GetWindowPlacement(hwnd, placement) as boolean)) return null;
     return {
       flags: placement.flags,
       showCmd: placement.showCmd,
@@ -451,7 +520,8 @@ export class WindowBindService implements OnModuleDestroy {
   }
 
   private getEffectiveShellBounds(hwnd: bigint, scale: number): Bounds {
-    const fallback = toPhysicalBounds(this.shellWin!.getBounds(), scale);
+    const shellWinBounds = this.shellWin?.getBounds() ?? { x: 0, y: 0, width: 0, height: 0 };
+    const fallback = toPhysicalBounds(shellWinBounds, scale);
     const clientBounds = this.getShellClientBounds(hwnd);
     if (!this.isReasonableBounds(clientBounds, 1)) return fallback;
     const fallbackArea = boundsArea(fallback);
@@ -459,7 +529,7 @@ export class WindowBindService implements OnModuleDestroy {
     if (clientArea === 0) return fallback;
     if (fallbackArea > 0 && clientArea < fallbackArea * 0.5) {
       // eslint-disable-next-line no-console
-      console.warn(`[getEffectiveShellBounds] suspicious client bounds ${clientBounds.width}x${clientBounds.height}, fallback=${fallback.width}x${fallback.height}`);
+      console.warn(`[getEffectiveShellBounds] suspicious client bounds ${String(clientBounds.width)}x${String(clientBounds.height)}, fallback=${String(fallback.width)}x${String(fallback.height)}`);
       return fallback;
     }
     return clientBounds;
@@ -473,7 +543,7 @@ export class WindowBindService implements OnModuleDestroy {
     const originOk = ClientToScreen(hwnd, origin) as boolean;
     if (!clientOk || !originOk) {
       // eslint-disable-next-line no-console
-      console.warn(`[getShellClientBounds] hwnd=0x${hwnd.toString(16)} clientOk=${clientOk} originOk=${originOk}`);
+      console.warn(`[getShellClientBounds] hwnd=0x${hwnd.toString(16)} clientOk=${String(clientOk)} originOk=${String(originOk)}`);
       return null;
     }
     return rectToBounds({
@@ -505,13 +575,13 @@ export class WindowBindService implements OnModuleDestroy {
       placement.ptMinPosition = { ...session.originalPlacement.minPosition };
       placement.ptMaxPosition = { ...session.originalPlacement.maxPosition };
       placement.rcNormalPosition = { ...session.originalPlacement.normalPosition };
-      SetWindowPlacement(session.hwnd, placement as unknown as typeof WINDOWPLACEMENT);
+      SetWindowPlacement(session.hwnd, placement);
       restored = true;
     }
     if (!restored && session.originalBounds && SetWindowPos && this.isReasonableBounds(session.originalBounds, MIN_VALID_WINDOW_SIZE)) {
       const { x, y, width, height } = session.originalBounds;
       // eslint-disable-next-line no-console
-      console.log(`[restoreLockedWindow] restoring original bounds x=${x} y=${y} w=${width} h=${height}`);
+      console.log(`[restoreLockedWindow] restoring original bounds x=${String(x)} y=${String(y)} w=${String(width)} h=${String(height)}`);
       SetWindowPos(session.hwnd, null, x, y, width, height, SWP_NOACTIVATE | SWP_NOZORDER);
       restored = true;
     }
@@ -526,7 +596,7 @@ export class WindowBindService implements OnModuleDestroy {
     if (s.state === 'parked') return;
     const hideOk = s.hwnd && ShowWindow ? (ShowWindow(s.hwnd, SW_HIDE) as boolean) : null;
     // eslint-disable-next-line no-console
-    console.log(`[parkWindow] hwnd=0x${(s.hwnd ?? 0n).toString(16)} ShowWindow=${hideOk} → hidden`);
+    console.log(`[parkWindow] hwnd=0x${(s.hwnd ?? 0n).toString(16)} ShowWindow=${hideOk === null ? 'null' : String(hideOk)} → hidden`);
     if (markParked) this.sessions.update(s.sessionId, { state: 'parked' });
   }
 

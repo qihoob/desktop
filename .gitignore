@@ -26,3 +26,19 @@ Thumbs.db
 
 # Test outputs
 coverage/
+
+# OMC 工作目录
+.omc/
+
+# 日志
+*.log
+lock-debug.log
+dev.log
+dev2.log
+
+# Session 日志
+session-logs/
+
+# Debug 目录
+debug/
+_toggle_debug/

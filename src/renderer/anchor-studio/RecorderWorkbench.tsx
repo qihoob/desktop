@@ -1,105 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, List, Select, Space, Tag, message } from 'antd';
+import { Button, Input, List, Modal, Select, Space, Tag, message } from 'antd';
 import { EditOutlined, CaretRightOutlined } from '@ant-design/icons';
 import { captureStudioFingerprint, exportStudioDocs, getNextSelectedSessionId, listStudioSessions, runStudioPack, saveStudioPack } from './api';
 import { useStudioStore } from './store';
-import type { RecorderStep } from '@shared/anchor-studio-recorder';
-import type { AnchorDef, PackDef, PackStep } from './types';
+import { buildPackFromRecording } from './recording-utils';
+import type { RecorderStatus } from '@shared/anchor-studio-recorder';
+import type { AnchorDef, PackDef } from './types';
 import { COLOR } from '../styles/theme';
 
 interface SessionOption {
   sessionId: string;
   label: string;
   groupId: string;
-}
-
-function normalizeRecordedKey(key: string | undefined): string | null {
-  if (!key) return null;
-  if (key === 'Key.enter') return 'Enter';
-  if (key === 'Key.tab') return 'Tab';
-  if (key === 'Key.esc' || key === 'Key.escape') return 'Escape';
-  if (key === 'Key.backspace') return 'Backspace';
-  if (key === 'Key.delete') return 'Delete';
-  return null;
-}
-
-function buildPackFromRecording(recordedSteps: RecorderStep[], packId: string): {
-  anchors: AnchorDef[];
-  steps: PackStep[];
-  skipped: number;
-  previewAnchors: Array<AnchorDef | null>;
-} {
-  const anchors: AnchorDef[] = [];
-  const steps: PackStep[] = [];
-  const previewAnchors: Array<AnchorDef | null> = [];
-  let lastAnchor: AnchorDef | null = null;
-  let skipped = 0;
-
-  for (const step of recordedSteps) {
-    if (step.type === 'click' && typeof step.x === 'number' && typeof step.y === 'number') {
-      const anchor = { id: `${packId}_click_${String(step.seq).padStart(3, '0')}`, type: 'Point', x: step.x, y: step.y } satisfies AnchorDef;
-      anchors.push(anchor);
-      previewAnchors.push(anchor);
-      steps.push({ id: `step_${step.seq}`, type: 'click', anchorId: anchor.id, label: `点击 ${step.seq}` });
-      lastAnchor = anchor;
-      continue;
-    }
-
-    if (step.type === 'scroll' && typeof step.x === 'number' && typeof step.y === 'number') {
-      const anchor = { id: `${packId}_scroll_${String(step.seq).padStart(3, '0')}`, type: 'Point', x: step.x, y: step.y } satisfies AnchorDef;
-      anchors.push(anchor);
-      previewAnchors.push(anchor);
-      steps.push({
-        id: `step_${step.seq}`,
-        type: 'scroll',
-        anchorId: anchor.id,
-        label: `滚动 ${step.seq}`,
-        direction: step.direction ?? 'down',
-        amount: step.amount ?? 1,
-      });
-      lastAnchor = anchor;
-      continue;
-    }
-
-    if (step.type === 'input') {
-      if (!lastAnchor || !step.text) {
-        previewAnchors.push(null);
-        skipped += 1;
-        continue;
-      }
-      previewAnchors.push(lastAnchor);
-      const previous = steps[steps.length - 1];
-      if (previous?.type === 'input' && previous.anchorId === lastAnchor.id) {
-        previous.text = `${previous.text ?? ''}${step.text}`;
-      } else {
-        steps.push({
-          id: `step_${step.seq}`,
-          type: 'input',
-          anchorId: lastAnchor.id,
-          label: `输入 ${step.seq}`,
-          text: step.text,
-          clearFirst: false,
-        });
-      }
-      continue;
-    }
-
-    if (step.type === 'key') {
-      previewAnchors.push(null);
-      const key = normalizeRecordedKey(step.key);
-      if (!key) {
-        skipped += 1;
-        continue;
-      }
-      steps.push({ id: `step_${step.seq}`, type: 'pressKey', key, label: `按键 ${key}` });
-      continue;
-    }
-
-    previewAnchors.push(null);
-    skipped += 1;
-  }
-
-  return { anchors, steps, skipped, previewAnchors };
 }
 
 interface Props {
@@ -125,6 +37,8 @@ export function RecorderWorkbench({ onRecordingStart }: Props): React.ReactEleme
   const [busy, setBusy] = useState(false);
   const [importing, setImporting] = useState(false);
   const [runningPackId, setRunningPackId] = useState<string | null>(null);
+  const [namingOpen, setNamingOpen] = useState(false);
+  const [pendingPackName, setPendingPackName] = useState('');
 
   useEffect(() => {
     void (async () => {
@@ -145,6 +59,7 @@ export function RecorderWorkbench({ onRecordingStart }: Props): React.ReactEleme
   // Listen to captured steps from the Python worker
   useEffect(() => {
     return window.electronAPI.on('as:recorder-step', (step: unknown) => {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
       addRecordedStep(step as RecorderStep);
     });
   }, [addRecordedStep]);
@@ -164,7 +79,7 @@ export function RecorderWorkbench({ onRecordingStart }: Props): React.ReactEleme
     [sessions, selectedSessionId],
   );
 
-  const recordingPreview = useMemo(() => buildPackFromRecording(steps, 'recording_preview'), [steps]);
+  const recordingPreview = useMemo(() => buildPackFromRecording(steps, 'recording_preview', status?.dpiScale), [steps, status?.dpiScale]);
   const storedAnchorsById = useMemo(() => {
     const map = new Map<string, AnchorDef>();
     for (const stateAnchors of Object.values(anchors)) {
@@ -179,20 +94,15 @@ export function RecorderWorkbench({ onRecordingStart }: Props): React.ReactEleme
       return;
     }
     setBusy(true);
-    let restoredTargetWindow = false;
     try {
       clearRecordedSteps();
-      await window.electronAPI.invoke('session:set-active', selectedSessionId);
-      await window.electronAPI.invoke('session:restore-after-overlay');
-      restoredTargetWindow = true;
       const next = await window.electronAPI.invoke('as:recorder-start', selectedSessionId) as RecorderStatus;
       setRecorderStatus(next);
-      void message.success('录制已开始，请在微信窗口操作');
+      // App.tsx closes the studio modal automatically when recorderState turns
+      // 'recording' — that ordering ensures the needsOverlay useEffect already
+      // sees state='recording' and skips its restore-after-overlay call.
       onRecordingStart?.();
     } catch (error) {
-      if (restoredTargetWindow) {
-        void window.electronAPI.invoke('session:hide-for-overlay');
-      }
       void message.error(String(error));
     } finally {
       setBusy(false);
@@ -212,15 +122,15 @@ export function RecorderWorkbench({ onRecordingStart }: Props): React.ReactEleme
     }
   };
 
-  const handleImportAsPack = async () => {
+  const handleImportAsPack = async (customName?: string) => {
     if (steps.length === 0) {
       void message.warning('还没有可导入的录制事件');
       return;
     }
     setImporting(true);
     try {
-      const packId = `recorded_${Date.now()}`;
-      const packName = `录制流程 ${new Date().toLocaleTimeString('zh-CN', { hour12: false })}`;
+      const packId = `recorded_${String(Date.now())}`;
+      const packName = (customName ?? '').trim() || `录制流程 ${new Date().toLocaleTimeString('zh-CN', { hour12: false })}`;
       const skipped = recordingPreview.skipped;
       const previewAnchors = recordingPreview.anchors.map((anchor) => storedAnchorsById.get(anchor.id) ?? anchor);
       const anchorIdMap = new Map<string, string>();
@@ -234,7 +144,7 @@ export function RecorderWorkbench({ onRecordingStart }: Props): React.ReactEleme
         anchorId: step.anchorId ? anchorIdMap.get(step.anchorId) ?? step.anchorId : undefined,
       }));
       if (packSteps.length === 0) {
-        void message.warning('录制事件暂时还不足以生成流程包');
+        void message.warning('录制事件暂时还不足以生成操作目标');
         return;
       }
       addAnchors(packAnchors);
@@ -244,22 +154,23 @@ export function RecorderWorkbench({ onRecordingStart }: Props): React.ReactEleme
           ? (await captureStudioFingerprint(selectedSessionId)) ?? undefined
           : undefined;
       } catch (e) {
-        console.warn('[RecorderWorkbench] captureFingerprint failed, continuing without start fingerprint:', e);
+        console.warn('[RecorderWorkbench] captureFingerprint failed, continuing without start fingerprint:', e); /* eslint-disable-line no-console */
       }
       const pack: PackDef = {
         id: packId,
         name: packName,
         startFingerprint,
+        ...(recordingPreview.recordedDpiScale !== undefined ? { recordedDpiScale: recordingPreview.recordedDpiScale } : {}),
         steps: packSteps,
       };
       addPack(pack);
       await saveStudioPack(pack);
-      void message.success(skipped > 0 ? `已生成 Pack，忽略 ${skipped} 个暂不支持事件` : '已生成线性 Pack');
+      void message.success(skipped > 0 ? `已生成操作目标，忽略 ${String(skipped)} 个暂不支持事件` : '已生成操作目标');
       // Non-fatal: export group docs after pack is safely persisted
       try {
         await exportStudioDocs(getExportData());
       } catch (e) {
-        console.warn('[RecorderWorkbench] exportStudioDocs failed, pack saved but coord-map/states not exported:', e);
+        console.warn('[RecorderWorkbench] exportStudioDocs failed, pack saved but coord-map/states not exported:', e); /* eslint-disable-line no-console */
       }
     } catch (error) {
       void message.error(String(error));
@@ -274,17 +185,23 @@ export function RecorderWorkbench({ onRecordingStart }: Props): React.ReactEleme
       return;
     }
     if (!activePackId) {
-      void message.warning('请先生成或选择一个 Pack');
+      void message.warning('请先生成或选择一个操作目标');
       return;
     }
     setRunningPackId(activePackId);
     try {
+      // Hide studio so WeChat can receive focus and hardware input during the run.
+      await window.electronAPI.invoke('session:set-active', selectedSessionId);
+      await window.electronAPI.invoke('session:restore-after-overlay');
+      onRecordingStart?.();
       await runStudioPack(selectedSessionId, activePackId, {});
-      void message.success('当前 Pack 测试通过');
+      void message.success('当前操作目标测试通过');
     } catch (error) {
       void message.error(String(error));
     } finally {
       setRunningPackId(null);
+      // Return to studio after pack finishes (success or error).
+      void window.electronAPI.invoke('as:overlay-open-studio');
     }
   };
 
@@ -301,7 +218,7 @@ export function RecorderWorkbench({ onRecordingStart }: Props): React.ReactEleme
         <Select
           placeholder="选择已锁定会话"
           value={selectedSessionId}
-          onChange={(value) => setSelectedSessionId(value)}
+          onChange={(value) => { setSelectedSessionId(value); }}
           options={sessions.map((session) => ({ value: session.sessionId, label: `${session.label} (${session.groupId})` }))}
           style={{ width: 280 }}
           size="small"
@@ -312,8 +229,8 @@ export function RecorderWorkbench({ onRecordingStart }: Props): React.ReactEleme
         <Button size="small" onClick={() => void handleStop()} loading={busy} disabled={status.state !== 'recording'}>
           停止录制
         </Button>
-        <Button size="small" onClick={() => void handleImportAsPack()} loading={importing} disabled={status.state === 'recording' || steps.length === 0}>
-          生成 Pack
+        <Button size="small" onClick={() => { setPendingPackName(`录制操作 ${new Date().toLocaleTimeString('zh-CN', { hour12: false })}`); setNamingOpen(true); }} loading={importing} disabled={status.state === 'recording' || steps.length === 0}>
+          生成操作目标
         </Button>
         <Button
           size="small"
@@ -324,7 +241,7 @@ export function RecorderWorkbench({ onRecordingStart }: Props): React.ReactEleme
           loading={runningPackId !== null}
           disabled={status.state === 'recording' || !activePackId || !selectedSession}
         >
-          测试当前 Pack
+          测试当前操作目标
         </Button>
         <Tag color={status.state === 'recording' ? 'green' : 'default'} style={{ marginInlineStart: 8 }}>
           {status.state === 'recording' ? '录制中' : '空闲'}
@@ -332,15 +249,16 @@ export function RecorderWorkbench({ onRecordingStart }: Props): React.ReactEleme
         <span style={{ fontSize: 12, color: COLOR.textTertiary }}>步骤数：{status.stepCount}</span>
       </div>
 
-      <div style={{ padding: 16, flexShrink: 0 }}>
-        <Alert
-          type={status.lastError ? 'error' : 'info'}
-          showIcon
-          message={status.lastError ? 'Recorder Worker 出错' : 'Recorder Worker 骨架已接入'}
-          description={status.lastError ?? (status.bounds
-            ? `当前绑定区域：left=${status.bounds.left}, top=${status.bounds.top}, width=${status.bounds.width}, height=${status.bounds.height}；停止后可直接生成线性 Pack。`
-            : '当前阶段已支持开始/停止、事件导入、起点 fingerprint 捕获，以及对当前 Pack 的最小测试运行闭环。')}
-        />
+      <div style={{ padding: '4px 16px', flexShrink: 0 }}>
+        {status.lastError ? (
+          <span style={{ fontSize: 12, color: '#ff4d4f' }}>⚠ 录制异常：{status.lastError}</span>
+        ) : status.bounds ? (
+          <span style={{ fontSize: 12, color: COLOR.textTertiary }}>
+            绑定区域 {status.bounds.left},{status.bounds.top} {status.bounds.width}x{status.bounds.height} · 步骤 {status.stepCount}
+          </span>
+        ) : (
+          <span style={{ fontSize: 12, color: COLOR.textTertiary }}>点击「开始录制」后在目标窗口操作，停止后可生成操作目标并测试。<span style={{ color: '#faad14' }}>⚠ 录制文字输入请使用 Ctrl+V 粘贴，直接打字无法被正确捕获。</span></span>
+        )}
       </div>
 
       <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '0 16px 16px' }}>
@@ -363,7 +281,7 @@ export function RecorderWorkbench({ onRecordingStart }: Props): React.ReactEleme
                       jumpToLegacyAnnotate(anchor.id);
                     }}
                   >
-                    legacy 精调
+                    精调
                   </Button>,
                 ] : undefined}
               >
@@ -381,6 +299,28 @@ export function RecorderWorkbench({ onRecordingStart }: Props): React.ReactEleme
           }}
         />
       </div>
+
+      <Modal
+        title="命名操作目标"
+        open={namingOpen}
+        onOk={() => { setNamingOpen(false); void handleImportAsPack(pendingPackName); }}
+        onCancel={() => { setNamingOpen(false); }}
+        okText="确认生成"
+        cancelText="取消"
+        destroyOnHidden
+      >
+        <div style={{ marginBottom: 8 }}>
+          <span style={{ fontSize: 12, color: COLOR.textTertiary }}>请输入操作目标名称，支持汉字，便于后续识别和管理。</span>
+        </div>
+        <Input
+          placeholder="例如：客户搜索与发消息流程"
+          value={pendingPackName}
+          onChange={(e) => { setPendingPackName(e.target.value); }}
+          onPressEnter={() => { setNamingOpen(false); void handleImportAsPack(pendingPackName); }}
+          maxLength={100}
+          showCount
+        />
+      </Modal>
     </div>
   );
 }

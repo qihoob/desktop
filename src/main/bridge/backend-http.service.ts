@@ -15,50 +15,37 @@ export class BackendHttpService {
   }
 
   async post(path: string, body: unknown): Promise<unknown> {
-    if (!this.isConfigured) {
-      console.warn('[BackendHttpService] Not configured, skipping POST:', path);
-      return null;
-    }
-    try {
-      const res = await fetch(`${this.baseUrl}/api/v1${path}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.accessToken}`,
-        },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!res.ok) {
-        const bodyText = await res.text().catch(() => '');
-        throw new Error(`HTTP ${res.status}: ${bodyText.slice(0, 200)}`);
-      }
-      return res.json();
-    } catch (err) {
-      console.error('[BackendHttpService] POST error:', err);
-      throw err;
-    }
+    return this.request('POST', path, body);
   }
 
   async get(path: string): Promise<unknown> {
+    return this.request('GET', path);
+  }
+
+  async put(path: string, body: unknown): Promise<unknown> {
+    return this.request('PUT', path, body);
+  }
+
+  async delete(path: string): Promise<unknown> {
+    return this.request('DELETE', path);
+  }
+
+  private async request(method: string, path: string, body?: unknown): Promise<unknown> {
     if (!this.isConfigured) {
-      console.warn('[BackendHttpService] Not configured, skipping GET:', path);
       return null;
     }
-    try {
-      const res = await fetch(`${this.baseUrl}/api/v1${path}`, {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${this.accessToken}` },
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!res.ok) {
-        const bodyText = await res.text().catch(() => '');
-        throw new Error(`HTTP ${res.status}: ${bodyText.slice(0, 200)}`);
-      }
-      return res.json();
-    } catch (err) {
-      console.error('[BackendHttpService] GET error:', err);
-      throw err;
+    const headers: Record<string, string> = { Authorization: `Bearer ${this.accessToken}` };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const res = await fetch(`${this.baseUrl}/api/v1${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) {
+      const bodyText = await res.text().catch(() => '');
+      throw new Error(`HTTP ${String(res.status)}: ${bodyText.slice(0, 200)}`);
     }
+    return res.json();
   }
 }

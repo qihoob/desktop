@@ -1,11 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import type { WindowBounds } from '../window-finder/types';
 import { GetWindowRect } from '../window-finder/win32-bindings';
 
 const POLL_INTERVAL_MS = 80;
 
 @Injectable()
-export class WindowTrackerService {
+export class WindowTrackerService implements OnModuleDestroy {
   private timers = new Map<string, ReturnType<typeof setInterval>>();
 
   getBounds(hwnd: bigint): WindowBounds | null {
@@ -47,7 +47,7 @@ export class WindowTrackerService {
     }, POLL_INTERVAL_MS);
 
     this.timers.set(key, timer);
-    return () => this.stopTracking(key);
+    return () => { this.stopTracking(key); };
   }
 
   stopTracking(key: string): void {
@@ -60,5 +60,9 @@ export class WindowTrackerService {
 
   stopAll(): void {
     for (const key of this.timers.keys()) this.stopTracking(key);
+  }
+
+  onModuleDestroy(): void {
+    this.stopAll();
   }
 }

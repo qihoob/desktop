@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PaddleResidentService } from './ocr/paddle-resident.service';
-import { RapidResidentService } from './ocr/rapid-resident.service';
+import { VisualEngineService } from './visual-engine/visual-engine.service';
 import { UiaInspectorService } from './ui-automation/uia-inspector.service';
 import { AsrService } from './asr/asr.service';
 
@@ -12,7 +12,7 @@ const WHITE_PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
 export class ToolkitRegistryService {
   constructor(
     private readonly paddle: PaddleResidentService,
-    private readonly rapid: RapidResidentService,
+    private readonly visualEngine: VisualEngineService,
     private readonly uia: UiaInspectorService,
     private readonly asr: AsrService,
   ) {}
@@ -20,7 +20,7 @@ export class ToolkitRegistryService {
   async runSelfTest(): Promise<ToolkitHealth> {
     const [paddleOk, rapidOk] = await Promise.allSettled([
       this.paddle.recognize({ image_b64: WHITE_PNG_B64 }).then(() => true).catch(() => false),
-      this.rapid.recognize({ image_b64: WHITE_PNG_B64 }).then(() => true).catch(() => false),
+      this.visualEngine.ocrOnImage(WHITE_PNG_B64).then(() => true).catch(() => false),
     ]);
 
     return {

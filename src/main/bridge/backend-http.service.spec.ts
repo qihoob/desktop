@@ -54,6 +54,7 @@ describe('BackendHttpService', () => {
     expect(mockFetch).toHaveBeenCalledWith(
       'http://localhost:3000/api/v1/things',
       expect.objectContaining({
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         headers: expect.objectContaining({ Authorization: 'Bearer tok-abc' }),
       }),
     );
@@ -66,6 +67,7 @@ describe('BackendHttpService', () => {
     expect(mockFetch).toHaveBeenCalledWith(
       expect.any(String),
       expect.objectContaining({
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
         method: 'POST',
       }),
@@ -108,6 +110,7 @@ describe('BackendHttpService', () => {
       'http://localhost:3000/api/v1/items',
       expect.objectContaining({
         method: 'GET',
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         headers: expect.objectContaining({ Authorization: 'Bearer tok-xyz' }),
       }),
     );

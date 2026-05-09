@@ -15,7 +15,7 @@ export function IntentConfirmModal({ intent, sessions, onClose }: Props): React.
   const sessionLabel = sessions.find((s) => s.sessionId === intent.session_id)?.label ?? intent.session_id;
 
   async function respond(accepted: boolean): Promise<void> {
-    await window.electronAPI.invoke('intent:user_response', intent!.intent_id, accepted);
+    await window.electronAPI.invoke('intent:user_response', (intent as InteractionIntent).intent_id, accepted);
     onClose();
   }
 

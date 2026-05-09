@@ -61,13 +61,13 @@ describe('AiSuggestionService', () => {
 
   it('marks session hasAiSuggestion=true when suggestion arrives', () => {
     wss._emit({ type: 'ai_suggestion', payload: makeSuggestion('s1') });
-    expect(windowBind.sessions.update).toHaveBeenCalledWith('s1', { hasAiSuggestion: true });
+    expect(windowBind.sessions.update).toHaveBeenCalledWith('s1', { hasAiSuggestion: true }); // eslint-disable-line @typescript-eslint/unbound-method
   });
 
   it('marks session hasAiSuggestion=false when cleared', () => {
     wss._emit({ type: 'ai_suggestion', payload: makeSuggestion('s1') });
     svc.clearSuggestion('s1');
-    expect(windowBind.sessions.update).toHaveBeenLastCalledWith('s1', { hasAiSuggestion: false });
+    expect(windowBind.sessions.update).toHaveBeenLastCalledWith('s1', { hasAiSuggestion: false }); // eslint-disable-line @typescript-eslint/unbound-method
   });
 
   it('onSuggestion handler fires when suggestion arrives', () => {

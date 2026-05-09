@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Button, List, Tooltip, Select, Input, Modal, Form, Space, Tag, Popconfirm } from 'antd';
-import { PlusOutlined, DeleteOutlined, AimOutlined } from '@ant-design/icons';
+import { Button, List, Select, Modal, Form, Space, Tag } from 'antd';
+import { PlusOutlined, AimOutlined } from '@ant-design/icons';
 import { useStudioStore } from '../store';
 import type { AnchorType } from '../types';
 import { AnchorBadge } from './AnchorForm';
@@ -34,7 +34,7 @@ export function AnchorSidebar(): React.ReactElement {
   const startPlacing = (type: AnchorType) => {
     const placement = ANCHOR_PLACEMENT[type];
     if (placement === 'form') {
-      const id = `${type.toLowerCase()}_${Date.now()}`;
+      const id = `${type.toLowerCase()}_${String(Date.now())}`;
       addAnchor({ id, type });
       setSelectedAnchor(id);
       setAddModalOpen(false);
@@ -50,7 +50,7 @@ export function AnchorSidebar(): React.ReactElement {
         <span style={{ color: COLOR.textSecondary, fontSize: 12 }}>
           锚点 ({stateAnchors.length})
         </span>
-        <Button size="small" type="primary" icon={<PlusOutlined />} onClick={() => setAddModalOpen(true)}>
+        <Button size="small" type="primary" icon={<PlusOutlined />} onClick={() => { setAddModalOpen(true); }}>
           新增
         </Button>
       </div>
@@ -72,7 +72,7 @@ export function AnchorSidebar(): React.ReactElement {
                 background: anchor.id === selectedAnchorId ? COLOR.bgHover : 'transparent',
                 cursor: 'pointer',
               }}
-              onClick={() => setSelectedAnchor(anchor.id === selectedAnchorId ? null : anchor.id)}
+              onClick={() => { setSelectedAnchor(anchor.id === selectedAnchorId ? null : anchor.id); }}
               extra={null}
             >
               <Space size={6}>
@@ -87,8 +87,8 @@ export function AnchorSidebar(): React.ReactElement {
 
       <Modal
         open={addModalOpen}
-        onCancel={() => setAddModalOpen(false)}
-        afterClose={() => setSelectedType('Point')}
+        onCancel={() => { setAddModalOpen(false); }}
+        afterClose={() => { setSelectedType('Point'); }}
         title="新增锚点"
         footer={null}
         width={380}
@@ -110,7 +110,7 @@ export function AnchorSidebar(): React.ReactElement {
               }))}
             />
           </Form.Item>
-          <Button type="primary" block onClick={() => startPlacing(selectedType)}>
+          <Button type="primary" block onClick={() => { startPlacing(selectedType); }}>
             {ANCHOR_PLACEMENT[selectedType] === 'form' ? '创建' : '开始标注'}
           </Button>
         </Form>

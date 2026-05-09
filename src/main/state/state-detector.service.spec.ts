@@ -6,7 +6,7 @@ const { mockExistsSync, mockReadFileSync } = vi.hoisted(() => ({
 }));
 
 vi.mock('fs', () => ({ existsSync: mockExistsSync, readFileSync: mockReadFileSync }));
-vi.mock('js-yaml', () => ({ load: vi.fn((s: string) => JSON.parse(s)) }));
+vi.mock('js-yaml', () => ({ load: vi.fn((s: string): unknown => JSON.parse(s) as unknown) }));
 vi.mock('electron', () => ({}));
 vi.mock('../../toolkit/window-finder/win32-bindings', () => ({
   GetWindowTextLengthW: null,
@@ -14,16 +14,16 @@ vi.mock('../../toolkit/window-finder/win32-bindings', () => ({
 }));
 
 import { StateDetectorService } from './state-detector.service';
+import type { VisualEngineService } from '../../toolkit/visual-engine/visual-engine.service';
+import type { WindowBindService } from '../window-bind/window-bind.service';
 
-const mockScreenshot = { capture: vi.fn() };
-const mockOcr = { recognize: vi.fn() };
+const mockVisualEngine = { captureOcr: vi.fn() };
 const mockWindowBind = { sessions: { get: vi.fn() } };
 
-function makeService() {
+function makeService(): StateDetectorService {
   return new StateDetectorService(
-    mockScreenshot as any,
-    mockOcr as any,
-    mockWindowBind as any,
+    mockVisualEngine as unknown as VisualEngineService,
+    mockWindowBind as unknown as WindowBindService,
   );
 }
 
@@ -45,9 +45,8 @@ describe('StateDetectorService', () => {
         chat: { name: 'chat', ocrRules: [{ keywords: ['发送', '消息'] }] },
       },
     }));
-    mockWindowBind.sessions.get.mockReturnValue({ hwnd: null });
-    mockScreenshot.capture.mockResolvedValue({ pngBase64: 'abc' });
-    mockOcr.recognize.mockResolvedValue({ boxes: [{ text: '微信', confidence: 0.9, box: [0,0,10,10] }] });
+    mockWindowBind.sessions.get.mockReturnValue({ hwnd: 1n });
+    mockVisualEngine.captureOcr.mockResolvedValue({ boxes: [{ text: '微信', confidence: 0.9, box: [0, 0, 10, 10] }] });
 
     const svc = makeService();
     const result = await svc.detect('wechat', 'session-1');
@@ -61,9 +60,8 @@ describe('StateDetectorService', () => {
         main: { name: 'main', ocrRules: [{ keywords: ['发送', '不存在'] }] },
       },
     }));
-    mockWindowBind.sessions.get.mockReturnValue({ hwnd: null });
-    mockScreenshot.capture.mockResolvedValue({ pngBase64: 'abc' });
-    mockOcr.recognize.mockResolvedValue({ boxes: [{ text: '发送', confidence: 0.9, box: [0,0,10,10] }] });
+    mockWindowBind.sessions.get.mockReturnValue({ hwnd: 1n });
+    mockVisualEngine.captureOcr.mockResolvedValue({ boxes: [{ text: '发送', confidence: 0.9, box: [0, 0, 10, 10] }] });
 
     const svc = makeService();
     const result = await svc.detect('wechat', 'session-1');
@@ -75,8 +73,8 @@ describe('StateDetectorService', () => {
     mockReadFileSync.mockReturnValue(JSON.stringify({
       states: { main: { name: 'main', ocrRules: [{ keywords: ['微信'] }] } },
     }));
-    mockWindowBind.sessions.get.mockReturnValue({ hwnd: null });
-    mockScreenshot.capture.mockRejectedValue(new Error('fail'));
+    mockWindowBind.sessions.get.mockReturnValue({ hwnd: 1n });
+    mockVisualEngine.captureOcr.mockRejectedValue(new Error('fail'));
 
     const svc = makeService();
     const result = await svc.detect('wechat', 'session-1');
@@ -86,9 +84,8 @@ describe('StateDetectorService', () => {
   it('invalidateCache clears loaded states forcing re-read', async () => {
     mockExistsSync.mockReturnValue(true);
     mockReadFileSync.mockReturnValue(JSON.stringify({ states: {} }));
-    mockWindowBind.sessions.get.mockReturnValue({ hwnd: null });
-    mockScreenshot.capture.mockResolvedValue({ pngBase64: 'abc' });
-    mockOcr.recognize.mockResolvedValue({ boxes: [] });
+    mockWindowBind.sessions.get.mockReturnValue({ hwnd: 1n });
+    mockVisualEngine.captureOcr.mockResolvedValue({ boxes: [] });
 
     const svc = makeService();
     await svc.detect('wechat', 's1');
@@ -113,10 +110,8 @@ describe('StateDetectorService', () => {
         chat: { name: 'chat', ocrRules: [{ keywords: ['发送', '消息'] }] },
       },
     }));
-    mockWindowBind.sessions.get.mockReturnValue({ hwnd: null });
-    mockScreenshot.capture.mockResolvedValue({ pngBase64: 'abc' });
-    // OCR returns text that doesn't match chat keywords → chat skipped → fallback to main
-    mockOcr.recognize.mockResolvedValue({ boxes: [{ text: '微信', confidence: 0.9, box: [0, 0, 10, 10] }] });
+    mockWindowBind.sessions.get.mockReturnValue({ hwnd: 1n });
+    mockVisualEngine.captureOcr.mockResolvedValue({ boxes: [{ text: '微信', confidence: 0.9, box: [0, 0, 10, 10] }] });
 
     const svc = makeService();
     const result = await svc.detect('wechat', 'session-1');
@@ -130,9 +125,8 @@ describe('StateDetectorService', () => {
         chat: { name: 'chat', ocrRules: [{ keywords: ['发送', '消息'] }] },
       },
     }));
-    mockWindowBind.sessions.get.mockReturnValue({ hwnd: null });
-    mockScreenshot.capture.mockResolvedValue({ pngBase64: 'abc' });
-    mockOcr.recognize.mockResolvedValue({ boxes: [{ text: '微信', confidence: 0.9, box: [0, 0, 10, 10] }] });
+    mockWindowBind.sessions.get.mockReturnValue({ hwnd: 1n });
+    mockVisualEngine.captureOcr.mockResolvedValue({ boxes: [{ text: '微信', confidence: 0.9, box: [0, 0, 10, 10] }] });
 
     const svc = makeService();
     const result = await svc.detect('wechat', 'session-1');

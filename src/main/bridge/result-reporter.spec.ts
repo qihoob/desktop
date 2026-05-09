@@ -24,7 +24,7 @@ describe('ResultReporterService', () => {
 
   it('reportSuccess sends WSS payload with session_id and pack_used', () => {
     svc.reportSuccess('i1', 's1', 'send-message');
-    expect(wss.send).toHaveBeenCalledWith({
+    expect(wss.send).toHaveBeenCalledWith({ // eslint-disable-line @typescript-eslint/unbound-method
       type: 'event.intent_result',
       payload: { intent_id: 'i1', session_id: 's1', status: 'success', pack_used: 'send-message' },
     });
@@ -32,7 +32,7 @@ describe('ResultReporterService', () => {
 
   it('reportSuccess also persists via REST', () => {
     svc.reportSuccess('i1', 's1', 'send-message');
-    expect(http.post).toHaveBeenCalledWith(
+    expect(http.post).toHaveBeenCalledWith( // eslint-disable-line @typescript-eslint/unbound-method
       '/events/desktop/intent-result',
       expect.objectContaining({ intent_id: 'i1', status: 'success', pack_used: 'send-message' }),
     );
@@ -40,7 +40,7 @@ describe('ResultReporterService', () => {
 
   it('reportFailure sends WSS payload with session_id, pack_used, error_code, error_message', () => {
     svc.reportFailure('i2', 's2', 'open-chat', 'anchor not found', 'AnchorNotFoundError');
-    expect(wss.send).toHaveBeenCalledWith({
+    expect(wss.send).toHaveBeenCalledWith({ // eslint-disable-line @typescript-eslint/unbound-method
       type: 'event.intent_result',
       payload: {
         intent_id: 'i2',
@@ -55,8 +55,9 @@ describe('ResultReporterService', () => {
 
   it('reportFailure with null packId sends pack_used as undefined', () => {
     svc.reportFailure('i3', 's3', null, 'user rejected');
-    expect(wss.send).toHaveBeenCalledWith({
+    expect(wss.send).toHaveBeenCalledWith({ // eslint-disable-line @typescript-eslint/unbound-method
       type: 'event.intent_result',
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       payload: expect.objectContaining({ intent_id: 'i3', status: 'failed', pack_used: undefined }),
     });
   });

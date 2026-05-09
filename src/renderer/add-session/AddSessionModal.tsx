@@ -47,7 +47,7 @@ export function AddSessionModal({ open, onClose, onLocked }: Props): React.React
     if (!open) return;
     void loadWindows();
     return () => { abortRef.current?.abort(); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, [open]);
 
   async function handleLock(entry: WindowEntry): Promise<void> {
@@ -77,7 +77,7 @@ export function AddSessionModal({ open, onClose, onLocked }: Props): React.React
           prefix={<SearchOutlined />}
           placeholder="搜索窗口标题"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setSearch(e.target.value); }}
           style={{ flex: 1 }}
         />
         <Button icon={<ReloadOutlined />} onClick={() => { void loadWindows(); }} loading={loading}>

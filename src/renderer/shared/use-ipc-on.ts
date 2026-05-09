@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
-export function useIpcOn<T>(channel: string, callback: (data: T) => void): void {
+export function useIpcOn(channel: string, callback: (data: unknown) => void): void {
   const callbackRef = useRef(callback);
   useLayoutEffect(() => { callbackRef.current = callback; });
 
   useEffect(() => {
     const unsubscribe = window.electronAPI.on(channel, (...args) => {
-      callbackRef.current(args[0] as T);
+      callbackRef.current(args[0]);
     });
     return unsubscribe;
   }, [channel]);

@@ -19,6 +19,22 @@ export interface AtomMatchResult {
 
 export type RunAtomResult = AtomMatchResult;
 
+export interface ScenarioValidationResult {
+  scenarioId: string;
+  scenarioName: string;
+  score: number;
+  stateCheck?: { expected: string; actual: string | null; matched: boolean };
+  titleCheck?: { expected: string; actual: string; matched: boolean };
+  topLevelKeywords: Array<{ kw: string; found: boolean }>;
+  regionResults: Array<{ regionIdx: number; keywords: Array<{ kw: string; found: boolean }>; allMatched: boolean }>;
+}
+
+export interface AtomFailureContext {
+  atomId: string;
+  scores: AtomMatchResult[];
+  screenshotB64?: string;
+}
+
 const electronAPI: ElectronAPI = window.electronAPI;
 
 function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
@@ -105,16 +121,34 @@ export async function runStudioAtom(
   atomId: string,
   scenarioId?: string,
   variables: Record<string, string> = {},
+  skipAnchorResolution = false,
+  trialMode = false,
 ): Promise<RunAtomResult> {
-  return invoke<RunAtomResult>('as:run-atom', sessionId, atomId, scenarioId, variables);
+  return invoke<RunAtomResult>('as:run-atom', sessionId, atomId, scenarioId, variables, skipAnchorResolution, trialMode);
 }
 
-export async function runStudioPack(sessionId: string, packId: string, variables: Record<string, string> = {}): Promise<void> {
-  await invokeVoid('as:run-pack', sessionId, packId, variables);
+export async function runBranchTrace(sessionId: string, atomId: string, scenarioId: string): Promise<RunAtomResult> {
+  return invoke<RunAtomResult>('as:run-branch-trace', sessionId, atomId, scenarioId);
+}
+
+export async function runStudioPack(sessionId: string, packId: string, variables: Record<string, string> = {}, stepTextOverrides: Record<string, string> = {}): Promise<void> {
+  await invokeVoid('as:run-pack', sessionId, packId, variables, stepTextOverrides);
 }
 
 export async function stopStudioPack(sessionId: string): Promise<void> {
   await invokeVoid('as:stop-pack', sessionId);
+}
+
+export async function validateStudioScenario(
+  sessionId: string,
+  atomId: string,
+  scenarioId: string,
+): Promise<ScenarioValidationResult> {
+  return invoke<ScenarioValidationResult>('as:validate-scenario', sessionId, atomId, scenarioId);
+}
+
+export async function getLastAtomFailure(): Promise<AtomFailureContext | null> {
+  return invoke<AtomFailureContext | null>('as:get-last-atom-failure');
 }
 
 export async function toggleStudioPackPause(sessionId: string, paused: boolean): Promise<void> {

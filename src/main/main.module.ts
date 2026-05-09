@@ -10,6 +10,7 @@ import { NavigationModule } from './navigation/navigation.module';
 import { ToolkitModule } from '../toolkit/toolkit.module';
 import { SessionLogModule } from './session-log/session-log.module';
 import { MessageMonitorModule } from './message-monitor/message-monitor.module';
+import { CodePacksModule } from './code-packs/code-packs.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { MessageMonitorModule } from './message-monitor/message-monitor.module';
     NavigationModule,
     SessionLogModule,
     MessageMonitorModule,
+    CodePacksModule,
   ],
 })
 export class MainModule {}

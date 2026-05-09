@@ -6,9 +6,9 @@ import type { InteractionIntent } from './types';
 export class IntentReceiverService {
   constructor(private readonly wss: WssClientService) {}
 
-  onIntent(handler: (intent: InteractionIntent) => void): () => void {
+  onIntent(handler: (intent: InteractionIntent) => void | Promise<void>): () => void {
     return this.wss.onMessage((msg) => {
-      if (msg.type === 'intent') handler(msg.payload);
+      if (msg.type === 'intent') void handler(msg.payload);
     });
   }
 }

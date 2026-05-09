@@ -33,7 +33,7 @@ export class NavigationRunnerService {
     const adjacency = new Map<string, NavEdge[]>();
     for (const edge of edges) {
       if (!adjacency.has(edge.from)) adjacency.set(edge.from, []);
-      adjacency.get(edge.from)!.push(edge);
+      (adjacency.get(edge.from) as NavEdge[]).push(edge);
     }
 
     // BFS
@@ -41,7 +41,8 @@ export class NavigationRunnerService {
     const queue: Array<{ state: string; path: NavEdge[] }> = [{ state: from, path: [] }];
 
     while (queue.length) {
-      const { state, path } = queue.shift()!;
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      const { state, path } = queue.shift()!; // safe: checked queue.length above
       for (const edge of adjacency.get(state) ?? []) {
         if (visited.has(edge.to)) continue;
         const newPath = [...path, edge];
@@ -69,7 +70,7 @@ export class NavigationRunnerService {
     }
 
     const doc = yamlLoad(readFileSync(path, 'utf8')) as NavDoc;
-    const edges = doc.edges ?? [];
+    const edges = doc.edges;
     this.graphCache.set(groupId, edges);
     return edges;
   }

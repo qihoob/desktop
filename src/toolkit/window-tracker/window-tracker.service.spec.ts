@@ -12,8 +12,8 @@ describe('WindowTrackerService', () => {
   let svc: WindowTrackerService;
   const hwnd = 0n;
 
-  function setRect(left: number, top: number, right: number, bottom: number) {
-    mockGetWindowRect.mockImplementation((_h: bigint, rect: any) => {
+  function setRect(left: number, top: number, right: number, bottom: number): void {
+    mockGetWindowRect.mockImplementation((_h: bigint, rect: { left: number; top: number; right: number; bottom: number }) => {
       rect.left = left; rect.top = top; rect.right = right; rect.bottom = bottom;
       return true;
     });
@@ -73,7 +73,7 @@ describe('WindowTrackerService', () => {
   });
 
   it('stopTracking is safe for unknown key', () => {
-    expect(() => svc.stopTracking('unknown')).not.toThrow();
+    expect(() => { svc.stopTracking('unknown'); }).not.toThrow();
   });
 
   it('startTracking replaces existing tracker for same key', () => {

@@ -1,11 +1,11 @@
 {
   "name": "@siyu/desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "私域客户经营 桌面端",
   "main": "out/main/index.js",
   "scripts": {
-    "dev": "taskkill /F /IM electron.exe /T 2>nul & npx kill-port 5173 2>nul & electron-vite dev",
+    "dev": "node scripts/predev.mjs && electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "package": "pnpm build && electron-builder",
@@ -22,6 +22,7 @@
     "@nestjs/common": "^10.4.15",
     "@nestjs/core": "^10.4.15",
     "antd": "^6.3.7",
+    "better-sqlite3": "^12.9.0",
     "js-yaml": "^4.1.1",
     "koffi": "^2.9.0",
     "react": "^19.0.0",
@@ -36,6 +37,7 @@
     "@eslint/js": "^9.29.0",
     "@playwright/test": "^1.59.1",
     "@swc/core": "^1.15.32",
+    "@types/better-sqlite3": "^7.6.13",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^20.19.0",
     "@types/react": "^19.1.6",
@@ -65,6 +67,7 @@
     "onlyBuiltDependencies": [
       "@nestjs/core",
       "@swc/core",
+      "better-sqlite3",
       "electron",
       "esbuild",
       "koffi"

@@ -71,7 +71,7 @@ export function ControlPanel({
 
       {/* E区: Session actions — show for active or first parked session */}
       {(session ?? sessions.find((s) => s.state === 'parked')) && (() => {
-        const target = session ?? sessions.find((s) => s.state === 'parked')!;
+        const target = session ?? sessions.find((s) => s.state === 'parked') as RendererSession;
         return (
           <div className="cp-section-e">
             <Tooltip title="解除锁定，释放目标窗口">

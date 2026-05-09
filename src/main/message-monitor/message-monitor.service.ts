@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import { existsSync, readFileSync, writeFile } from 'fs';
 import { join } from 'path';
 import { app } from 'electron';
-import { ScreenshotService } from '../../toolkit/screenshot/screenshot.service';
+import { VisualEngineService } from '../../toolkit/visual-engine/visual-engine.service';
 import { DoubleOcrService } from '../../toolkit/ocr/double-ocr.service';
 import type { OcrBox } from '../../toolkit/ocr/types';
 import { WindowBindService } from '../window-bind/window-bind.service';
@@ -29,7 +29,7 @@ interface PlatformConfig {
   inboundXMax: number; // x < this = inbound (left-aligned) message
 }
 
-const PLATFORM_CONFIG: Record<string, PlatformConfig> = {
+const PLATFORM_CONFIG: Record<string, PlatformConfig | undefined> = {
   wechat: {
     chatX: 340, chatW: 940,
     headerY: 5, headerH: 45, headerX: 360, headerW: 400,
@@ -52,7 +52,13 @@ const PLATFORM_CONFIG: Record<string, PlatformConfig> = {
 };
 
 function getPlatformConfig(groupId: string): PlatformConfig {
-  return PLATFORM_CONFIG[groupId] ?? PLATFORM_CONFIG['wechat'];
+  const cfg = PLATFORM_CONFIG[groupId];
+  if (!cfg) {
+    // eslint-disable-next-line no-console
+    console.warn(`[MessageMonitor] Platform "${groupId}" not calibrated, falling back to wechat config`);
+    return PLATFORM_CONFIG['wechat'] as PlatformConfig;
+  }
+  return cfg;
 }
 
 interface SessionState {
@@ -80,7 +86,7 @@ export class MessageMonitorService implements OnModuleInit, OnModuleDestroy {
   private sentCachePath = '';
 
   constructor(
-    private readonly screenshot: ScreenshotService,
+    private readonly visualEngine: VisualEngineService,
     private readonly ocr: DoubleOcrService,
     private readonly bindSvc: WindowBindService,
     private readonly http: BackendHttpService,
@@ -142,7 +148,7 @@ export class MessageMonitorService implements OnModuleInit, OnModuleDestroy {
 
     let scanShot: { pngBase64: string };
     try {
-      scanShot = await this.screenshot.capture({
+      scanShot = await this.visualEngine.screenshot({
         hwnd, x: cfg.chatX, y: cfg.msgScanY, w: cfg.chatW, h: cfg.msgScanH,
       });
     } catch { return; }
@@ -152,7 +158,7 @@ export class MessageMonitorService implements OnModuleInit, OnModuleDestroy {
       scanOcr = await this.ocr.recognize({ image_b64: scanShot.pngBase64 });
     } catch { return; }
 
-    const hash = scanOcr.boxes.map((b) => `${b.text}@${Math.round(b.box[1] / 10)}`).join('|');
+    const hash = scanOcr.boxes.map((b) => `${b.text}@${String(Math.round(b.box[1] / 10))}`).join('|');
     if (hash === state.lastHash) return;
     state.lastHash = hash;
 
@@ -198,7 +204,7 @@ export class MessageMonitorService implements OnModuleInit, OnModuleDestroy {
   private saveSentCache(): void {
     if (!this.sentCachePath) return;
     const entries = [...this.sentCache.entries()];
-    void writeFile(this.sentCachePath, JSON.stringify(entries), 'utf8');
+    writeFile(this.sentCachePath, JSON.stringify(entries), 'utf8');
   }
 
   private async postWithRetry(payload: Record<string, unknown>): Promise<void> {
@@ -240,7 +246,7 @@ export class MessageMonitorService implements OnModuleInit, OnModuleDestroy {
 
   private async extractContactName(hwnd: bigint, cfg: PlatformConfig): Promise<string | null> {
     try {
-      const shot = await this.screenshot.capture({
+      const shot = await this.visualEngine.screenshot({
         hwnd, x: cfg.headerX, y: cfg.headerY, w: cfg.headerW, h: cfg.headerH,
       });
       const result = await this.ocr.recognize({ image_b64: shot.pngBase64 });

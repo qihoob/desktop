@@ -70,12 +70,13 @@ describe('SessionLogService', () => {
     mockReadFileSync.mockReturnValue(JSON.stringify(event) + '\n');
     const result = svc.getSession('s1');
     expect(result).not.toBeNull();
-    expect(result!.sessionId).toBe('s1');
-    expect(result!.label).toBe('WeChat');
-    expect(result!.groupId).toBe('wechat');
-    expect(result!.firstTs).toBe(5000);
-    expect(result!.eventCount).toBe(1);
-    expect(result!.events).toHaveLength(1);
+    const r = result as NonNullable<typeof result>;
+    expect(r.sessionId).toBe('s1');
+    expect(r.label).toBe('WeChat');
+    expect(r.groupId).toBe('wechat');
+    expect(r.firstTs).toBe(5000);
+    expect(r.eventCount).toBe(1);
+    expect(r.events).toHaveLength(1);
   });
 
   it('uses atom_started metadata when atom logs are first', () => {
@@ -83,15 +84,16 @@ describe('SessionLogService', () => {
     mockReadFileSync.mockReturnValue(JSON.stringify(event) + '\n');
     const result = svc.getSession('s1');
     expect(result).not.toBeNull();
-    expect(result!.label).toBe('WeChat');
-    expect(result!.groupId).toBe('wechat');
+    const r = result as NonNullable<typeof result>;
+    expect(r.label).toBe('WeChat');
+    expect(r.groupId).toBe('wechat');
   });
 
   it('getSession skips malformed JSON lines', () => {
     const event = makePackStarted();
     mockReadFileSync.mockReturnValue('not-json\n' + JSON.stringify(event) + '\n');
     const result = svc.getSession('s1');
-    expect(result!.events).toHaveLength(1);
+    expect((result as NonNullable<typeof result>).events).toHaveLength(1);
   });
 
   it('getSession returns null for empty file', () => {

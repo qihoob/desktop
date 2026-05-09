@@ -19,6 +19,7 @@ export class WssClientService implements OnModuleDestroy {
   private url = '';
   private token = '';
   private destroyed = false;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
   connect(url: string, token: string): void {
     this.url = url;
@@ -30,8 +31,9 @@ export class WssClientService implements OnModuleDestroy {
   private doConnect(): void {
     if (this.destroyed) return;
 
-    const url = this.token ? `${this.url}?token=${encodeURIComponent(this.token)}` : this.url;
-    this.ws = new WebSocket(url);
+    // Pass token via Authorization header instead of URL query param to avoid token exposure in logs.
+    const wsOptions = this.token ? { headers: { Authorization: `Bearer ${this.token}` } } : {};
+    this.ws = new WebSocket(this.url, wsOptions);
 
     this.ws.on('open', () => {
       this.reconnectAttempts = 0;
@@ -44,13 +46,14 @@ export class WssClientService implements OnModuleDestroy {
     this.ws.on('message', (raw) => {
       let msg: WssMessage;
       try {
-        msg = JSON.parse(raw.toString()) as WssMessage;
+        const frame = Buffer.isBuffer(raw) ? raw.toString("utf8") : Array.isArray(raw) ? Buffer.concat(raw).toString("utf8") : Buffer.from(raw).toString("utf8");
+        msg = JSON.parse(frame) as WssMessage;
       } catch {
-        return; // skip malformed frames
+        return;
       }
       if (msg.type === 'heartbeat_ack') { return; }
       for (const h of this.handlers) {
-        try { Promise.resolve(h(msg)).catch(() => { /* isolate */ }); } catch { /* isolate */ }
+        try { h(msg); } catch { /* isolate */ }
       }
     });
 
@@ -62,10 +65,11 @@ export class WssClientService implements OnModuleDestroy {
       if (!this.destroyed && this.reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
         const delay = Math.min(RECONNECT_BASE_MS * 2 ** this.reconnectAttempts, MAX_RECONNECT_DELAY_MS);
         this.reconnectAttempts++;
-        setTimeout(() => this.doConnect(), delay);
+        this.reconnectTimer = setTimeout(() => { this.reconnectTimer = null; this.doConnect(); }, delay);
       } else if (!this.destroyed) {
         // Exceeded max attempts — schedule long-interval retry to recover from extended outages
-        setTimeout(() => {
+        this.reconnectTimer = setTimeout(() => {
+          this.reconnectTimer = null;
           this.reconnectAttempts = 0;
           this.doConnect();
         }, LONG_RECONNECT_MS);
@@ -101,7 +105,7 @@ export class WssClientService implements OnModuleDestroy {
   }
 
   private startPing(): void {
-    this.pingTimer = setInterval(() => this.send({ type: 'heartbeat' }), PING_INTERVAL_MS);
+    this.pingTimer = setInterval(() => { this.send({ type: 'heartbeat' }); }, PING_INTERVAL_MS);
   }
 
   private stopPing(): void {
@@ -111,6 +115,7 @@ export class WssClientService implements OnModuleDestroy {
   onModuleDestroy(): void {
     this.destroyed = true;
     this.stopPing();
+    if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
     this.handlers.clear();
     this.connectHandlers.clear();
     this.disconnectHandlers.clear();

@@ -1,3 +1,274 @@
 platform: douyin
 version: 1.0.0
-states: {}
+states:
+  main:
+    recorded_1777656729348_anchor_001:
+      id: recorded_1777656729348_anchor_001
+      type: Point
+      x: 80
+      'y': 235
+    recorded_1777656729348_anchor_002:
+      id: recorded_1777656729348_anchor_002
+      type: Point
+      x: 80
+      'y': 235
+    recorded_1777656729348_anchor_003:
+      id: recorded_1777656729348_anchor_003
+      type: Point
+      x: 314
+      'y': 130
+    recorded_1777656729348_anchor_004:
+      id: recorded_1777656729348_anchor_004
+      type: Point
+      x: 314
+      'y': 130
+    recorded_1777656729348_anchor_005:
+      id: recorded_1777656729348_anchor_005
+      type: Point
+      x: 362
+      'y': 303
+    recorded_1777656729348_anchor_006:
+      id: recorded_1777656729348_anchor_006
+      type: Point
+      x: 362
+      'y': 303
+    recorded_1777656729348_anchor_007:
+      id: recorded_1777656729348_anchor_007
+      type: Point
+      x: 1030
+      'y': 1682
+    recorded_1777656729348_anchor_008:
+      id: recorded_1777656729348_anchor_008
+      type: Point
+      x: 1030
+      'y': 1682
+    recorded_1777656729348_anchor_009:
+      id: recorded_1777656729348_anchor_009
+      type: Point
+      x: 2870
+      'y': 261
+    recorded_1777656729348_anchor_010:
+      id: recorded_1777656729348_anchor_010
+      type: Point
+      x: 2870
+      'y': 261
+    recorded_1777788276065_anchor_001:
+      id: recorded_1777788276065_anchor_001
+      type: Point
+      x: 53
+      'y': 166
+    recorded_1777788276065_anchor_002:
+      id: recorded_1777788276065_anchor_002
+      type: Point
+      x: 53
+      'y': 166
+    recorded_1777788276065_anchor_003:
+      id: recorded_1777788276065_anchor_003
+      type: Point
+      x: 197
+      'y': 87
+    recorded_1777788276065_anchor_004:
+      id: recorded_1777788276065_anchor_004
+      type: Point
+      x: 197
+      'y': 87
+    recorded_1777788276065_anchor_005:
+      id: recorded_1777788276065_anchor_005
+      type: Point
+      x: 265
+      'y': 194
+    recorded_1777788276065_anchor_006:
+      id: recorded_1777788276065_anchor_006
+      type: Point
+      x: 265
+      'y': 194
+    recorded_1777788276065_anchor_007:
+      id: recorded_1777788276065_anchor_007
+      type: Point
+      x: 690
+      'y': 1306
+    recorded_1777788276065_anchor_008:
+      id: recorded_1777788276065_anchor_008
+      type: Point
+      x: 690
+      'y': 1306
+    recorded_1777788276065_anchor_009:
+      id: recorded_1777788276065_anchor_009
+      type: Point
+      x: 1913
+      'y': 1375
+    recorded_1777788276065_anchor_010:
+      id: recorded_1777788276065_anchor_010
+      type: Point
+      x: 1913
+      'y': 1375
+    recorded_1777788276065_anchor_011:
+      id: recorded_1777788276065_anchor_011
+      type: Point
+      x: 1902
+      'y': 138
+    recorded_1777788276065_anchor_012:
+      id: recorded_1777788276065_anchor_012
+      type: Point
+      x: 1902
+      'y': 138
+    recorded_1777788684566_anchor_001:
+      id: recorded_1777788684566_anchor_001
+      type: Point
+      x: 51
+      'y': 168
+    recorded_1777788684566_anchor_002:
+      id: recorded_1777788684566_anchor_002
+      type: Point
+      x: 51
+      'y': 168
+    recorded_1777788684566_anchor_003:
+      id: recorded_1777788684566_anchor_003
+      type: Point
+      x: 191
+      'y': 82
+    recorded_1777788684566_anchor_004:
+      id: recorded_1777788684566_anchor_004
+      type: Point
+      x: 191
+      'y': 82
+    recorded_1777788684566_anchor_005:
+      id: recorded_1777788684566_anchor_005
+      type: Point
+      x: 268
+      'y': 210
+    recorded_1777788684566_anchor_006:
+      id: recorded_1777788684566_anchor_006
+      type: Point
+      x: 268
+      'y': 210
+    recorded_1777788684566_anchor_007:
+      id: recorded_1777788684566_anchor_007
+      type: Point
+      x: 600
+      'y': 1241
+    recorded_1777788684566_anchor_008:
+      id: recorded_1777788684566_anchor_008
+      type: Point
+      x: 600
+      'y': 1241
+    recorded_1777788684566_anchor_009:
+      id: recorded_1777788684566_anchor_009
+      type: Point
+      x: 1920
+      'y': 1386
+    recorded_1777788684566_anchor_010:
+      id: recorded_1777788684566_anchor_010
+      type: Point
+      x: 1920
+      'y': 1386
+    recorded_1777788684566_anchor_011:
+      id: recorded_1777788684566_anchor_011
+      type: Point
+      x: 1903
+      'y': 131
+    recorded_1777788684566_anchor_012:
+      id: recorded_1777788684566_anchor_012
+      type: Point
+      x: 1903
+      'y': 131
+    recorded_1777788733790_anchor_001:
+      id: recorded_1777788733790_anchor_001
+      type: Point
+      x: 62
+      'y': 174
+    recorded_1777788733790_anchor_002:
+      id: recorded_1777788733790_anchor_002
+      type: Point
+      x: 62
+      'y': 174
+    recorded_1777788733790_anchor_003:
+      id: recorded_1777788733790_anchor_003
+      type: Point
+      x: 210
+      'y': 95
+    recorded_1777788733790_anchor_004:
+      id: recorded_1777788733790_anchor_004
+      type: Point
+      x: 210
+      'y': 95
+    recorded_1777788733790_anchor_005:
+      id: recorded_1777788733790_anchor_005
+      type: Point
+      x: 253
+      'y': 190
+    recorded_1777788733790_anchor_006:
+      id: recorded_1777788733790_anchor_006
+      type: Point
+      x: 253
+      'y': 190
+    recorded_1777788733790_anchor_007:
+      id: recorded_1777788733790_anchor_007
+      type: Point
+      x: 760
+      'y': 1286
+    recorded_1777788733790_anchor_008:
+      id: recorded_1777788733790_anchor_008
+      type: Point
+      x: 760
+      'y': 1286
+    recorded_1777788733790_anchor_009:
+      id: recorded_1777788733790_anchor_009
+      type: Point
+      x: 1908
+      'y': 134
+    recorded_1777788733790_anchor_010:
+      id: recorded_1777788733790_anchor_010
+      type: Point
+      x: 1908
+      'y': 134
+    recorded_1777789552625_anchor_001:
+      id: recorded_1777789552625_anchor_001
+      type: Point
+      x: 38
+      'y': 182
+    recorded_1777789552625_anchor_002:
+      id: recorded_1777789552625_anchor_002
+      type: Point
+      x: 196
+      'y': 90
+    recorded_1777789552625_anchor_003:
+      id: recorded_1777789552625_anchor_003
+      type: Point
+      x: 385
+      'y': 224
+    recorded_1777789552625_anchor_004:
+      id: recorded_1777789552625_anchor_004
+      type: Point
+      x: 681
+      'y': 1280
+    recorded_1777789552625_anchor_005:
+      id: recorded_1777789552625_anchor_005
+      type: Point
+      x: 1909
+      'y': 125
+    target_1777819509239_seg_1777819512547_click_001:
+      id: target_1777819509239_seg_1777819512547_click_001
+      type: Point
+      x: 56
+      'y': 254
+    target_1777819509239_seg_1777819512547_click_002:
+      id: target_1777819509239_seg_1777819512547_click_002
+      type: Point
+      x: 159
+      'y': 529
+    target_1777819509239_seg_1777819512547_click_003:
+      id: target_1777819509239_seg_1777819512547_click_003
+      type: Point
+      x: 168
+      'y': 528
+    target_1777819509239_seg_1777819512547_click_004:
+      id: target_1777819509239_seg_1777819512547_click_004
+      type: Point
+      x: 267
+      'y': 650
+    target_1777819509239_seg_1777819512547_click_005:
+      id: target_1777819509239_seg_1777819512547_click_005
+      type: Point
+      x: 1892
+      'y': 151

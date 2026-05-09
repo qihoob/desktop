@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { LockService } from '../window-bind/lock.service';
 
 import { RecorderWorkerService } from './recorder-worker.service';
 
 const mockCall = vi.fn();
 
 const mockCaptureWindow = vi.fn().mockResolvedValue({ pngBase64: 'aGVsbG8=' });
-const mockOcrRecognize = vi.fn().mockResolvedValue({ boxes: [], engine: 'rapid' });
 
-function makeService() {
+function makeService(): RecorderWorkerService {
   const svc = new RecorderWorkerService(
     {
       getSession: vi.fn((sessionId: string) => sessionId === 's1' ? {
@@ -20,8 +20,7 @@ function makeService() {
       windowToScreen: vi.fn(() => ({ x: 100, y: 200 })),
       getWindowFrameBounds: vi.fn(() => ({ x: 90, y: 180, width: 820, height: 640 })),
       captureWindow: mockCaptureWindow,
-    } as any,
-    { recognize: mockOcrRecognize } as any,
+    } as unknown as LockService,
   );
   vi.spyOn(svc, 'call').mockImplementation(mockCall);
   return svc;
@@ -58,7 +57,7 @@ describe('RecorderWorkerService', () => {
     }));
   });
 
-  it('handleMessage emits recorder step and updates step count (no active session → synchronous)', () => {
+  it('handleMessage emits key step and updates step count (non-click steps pass through)', () => {
     const svc = makeService();
     const onStep = vi.fn();
     const onStatus = vi.fn();
@@ -66,39 +65,31 @@ describe('RecorderWorkerService', () => {
     svc.onStatus(onStatus);
 
     svc['handleMessage']({
+      id: 0,
       event: 'recorder.step',
-      step: { id: 'step_1', seq: 3, type: 'click', ts: 1, x: 10, y: 20 },
-    } as any);
+      step: { id: 'step_1', seq: 3, type: 'key', ts: 1, key: 'Enter' },
+    });
 
-    expect(onStep).toHaveBeenCalledWith(expect.objectContaining({ seq: 3, type: 'click' }));
+    expect(onStep).toHaveBeenCalledWith(expect.objectContaining({ seq: 3, type: 'key' }));
     expect(onStatus).toHaveBeenCalledWith(expect.objectContaining({ stepCount: 3 }));
   });
 
-  it('handleMessage augments click step with imageTemplate and ocrAnchor when session is active', async () => {
-    mockOcrRecognize.mockResolvedValue({
-      boxes: [{ text: '确认', confidence: 0.98, box: [5, 5, 40, 20] }],
-      engine: 'rapid',
-    });
+  it('handleMessage suppresses click steps from pynput (semi-auto mode: clicks come from explicit buttons)', async () => {
     const svc = makeService();
-    // Simulate an active recording session by patching internal status
     svc['status'] = { ...svc['status'], sessionId: 's1', state: 'recording' };
 
     const onStep = vi.fn();
     svc.onStep(onStep);
 
     svc['handleMessage']({
+      id: 0,
       event: 'recorder.step',
       step: { id: 'step_2', seq: 1, type: 'click', ts: 2, x: 50, y: 60 },
-    } as any);
+    });
 
-    // Wait for async augmentation to complete
     await new Promise((r) => setTimeout(r, 0));
 
-    expect(onStep).toHaveBeenCalledWith(expect.objectContaining({
-      seq: 1,
-      type: 'click',
-      imageTemplate: 'aGVsbG8=',
-    }));
-    expect(onStep.mock.calls[0]![0].ocrAnchor).not.toBeUndefined();
+    // Click steps from pynput are suppressed; use [🎯 点这里] button + injectStep() instead
+    expect(onStep).not.toHaveBeenCalled();
   });
 });

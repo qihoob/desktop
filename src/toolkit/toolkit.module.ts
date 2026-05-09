@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { PaddleResidentService } from './ocr/paddle-resident.service';
-import { RapidResidentService } from './ocr/rapid-resident.service';
 import { DoubleOcrService } from './ocr/double-ocr.service';
-import { ScreenshotService } from './screenshot/screenshot.service';
+import { VisualEngineService } from './visual-engine/visual-engine.service';
+
 import { MouseService } from './mouse/mouse.service';
 import { KeyboardService } from './keyboard/keyboard.service';
 import { CoordinateMapService } from './coordinate-map/coordinate-map.service';
@@ -15,8 +15,9 @@ import { AsrService } from './asr/asr.service';
 import { ToolkitRegistryService } from './toolkit-registry';
 
 const services = [
-  PaddleResidentService, RapidResidentService, DoubleOcrService,
-  ScreenshotService, MouseService, KeyboardService,
+  PaddleResidentService, DoubleOcrService,
+  VisualEngineService,
+  MouseService, KeyboardService,
   CoordinateMapService, UiaInspectorService, WebContentsAdapterService,
   ClipboardService, FileReaderService, MediaUploaderService,
   AsrService, ToolkitRegistryService,
